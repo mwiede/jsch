@@ -175,7 +175,7 @@ abstract class KeyPairEdDSA extends KeyPair {
   }
 
   @Override
-  protected byte[] getPublicKeyBlobFromPriv() {
+  byte[] getPublicKeyBlobFromPriv() {
     if (pub_array == null)
       return null;
     byte[][] tmp = new byte[2][];

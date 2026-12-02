@@ -469,7 +469,7 @@ public abstract class KeyPair {
     return getPublicKeyBlobFromPriv();
   }
 
-  protected abstract byte[] getPublicKeyBlobFromPriv();
+  abstract byte[] getPublicKeyBlobFromPriv();
 
   void setPublicKeyBlob(byte[] publicKeyBlob) {
     this.publickeyblob = publicKeyBlob;

@@ -310,7 +310,7 @@ class KeyPairDSA extends KeyPair {
   }
 
   @Override
-  protected byte[] getPublicKeyBlobFromPriv() {
+  byte[] getPublicKeyBlobFromPriv() {
     if (P_array == null)
       return null;
     byte[][] tmp = new byte[5][];
