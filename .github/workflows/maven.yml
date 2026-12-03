@@ -24,8 +24,9 @@ jobs:
         path: |
           ~/.m2/repository
           ~/.m2/wrapper
-        key: ${{ runner.os }}-build-maven-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+        key: ${{ runner.os }}-build-maven-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}-${{ github.run_id }}
         restore-keys: |
+          ${{ runner.os }}-build-maven-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}-
           ${{ runner.os }}-build-maven-
     - name: Set up JDK
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -57,8 +58,9 @@ jobs:
         path: |
           ~/.m2/repository
           ~/.m2/wrapper
-        key: ${{ runner.os }}-test-${{ matrix.java }}-maven-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+        key: ${{ runner.os }}-test-${{ matrix.java }}-maven-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}-${{ github.run_id }}
         restore-keys: |
+          ${{ runner.os }}-test-${{ matrix.java }}-maven-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}-
           ${{ runner.os }}-test-${{ matrix.java }}-maven-
     - name: Generate list of JDKs to install
       id: jdks_to_install
