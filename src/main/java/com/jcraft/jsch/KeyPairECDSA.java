@@ -357,7 +357,7 @@ class KeyPairECDSA extends KeyPair {
   }
 
   @Override
-  protected byte[] getPublicKeyBlobFromPriv() {
+  byte[] getPublicKeyBlobFromPriv() {
     if (r_array == null)
       return null;
 
