@@ -96,6 +96,20 @@ public class KeyPairMlDsa44Ed25519Test {
   }
 
   @Test
+  public void testPrivateKeyBlobHasTheDocumentedLength() throws Exception {
+    KeyPair keyPair =
+        KeyPair.load(jsch, ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    byte[] blob = keyPair.getOpenSSHv1PrivateKeyBlob();
+    // key type name, public key (1344 bytes) and the two seeds (64 bytes), each with a length field
+    assertEquals(12 + ALGORITHM.length() + 1344 + 64, blob.length);
+    Buffer buf = new Buffer(blob);
+    assertEquals(ALGORITHM, new String(buf.getString(), StandardCharsets.UTF_8));
+    assertEquals(COMPOSITE_PUBLIC_KEY_BYTES, buf.getString().length);
+    assertEquals(64, buf.getString().length);
+    assertEquals(blob.length, buf.getOffSet());
+  }
+
+  @Test
   public void testGeneratedKeyPair() throws Exception {
     KeyPair keyPair = KeyPair.genKeyPair(jsch, KeyPair.MLDSA44_ED25519);
     assertEquals(KeyPair.MLDSA44_ED25519, keyPair.getKeyType());

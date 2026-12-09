@@ -100,7 +100,9 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
     if (keyTypeName == null || pubArray == null || prvArray == null) {
       return null;
     }
-    Buffer buf = new Buffer();
+    // Exactly the bytes written: the writer appends checkints and padding to this blob.
+    int length = 12 + keyTypeName.length + PUBLIC_KEY_BYTES + PRIVATE_KEY_BYTES;
+    Buffer buf = new Buffer(length);
     buf.putString(keyTypeName);
     buf.putString(pubArray);
     buf.putString(prvArray);
