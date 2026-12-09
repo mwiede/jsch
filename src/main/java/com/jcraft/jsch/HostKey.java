@@ -33,7 +33,8 @@ public class HostKey {
   private static final byte[][] names =
       {Util.str2byte("ssh-dss"), Util.str2byte("ssh-rsa"), Util.str2byte("ecdsa-sha2-nistp256"),
           Util.str2byte("ecdsa-sha2-nistp384"), Util.str2byte("ecdsa-sha2-nistp521"),
-          Util.str2byte("ssh-ed25519"), Util.str2byte("ssh-ed448")};
+          Util.str2byte("ssh-ed25519"), Util.str2byte("ssh-ed448"),
+          Util.str2byte("ssh-mldsa44-ed25519")};
 
   public static final int UNKNOWN = -1;
   public static final int GUESS = 0;
@@ -44,6 +45,7 @@ public class HostKey {
   public static final int ECDSA521 = 5;
   public static final int ED25519 = 6;
   public static final int ED448 = 7;
+  public static final int MLDSA44_ED25519 = 8;
 
   protected String marker;
   protected String host;
@@ -76,6 +78,8 @@ public class HostKey {
         this.type = ED25519;
       } else if (key[8] == 'e' && key[10] == '4') {
         this.type = ED448;
+      } else if (key[8] == 'm' && key[13] == '4' && key[14] == '4') {
+        this.type = MLDSA44_ED25519;
       } else if (key[8] == 'a' && key[20] == '2') {
         this.type = ECDSA256;
       } else if (key[8] == 'a' && key[20] == '3') {
@@ -97,8 +101,8 @@ public class HostKey {
   }
 
   public String getType() {
-    if (type == SSHDSS || type == SSHRSA || type == ED25519 || type == ED448 || type == ECDSA256
-        || type == ECDSA384 || type == ECDSA521) {
+    if (type == SSHDSS || type == SSHRSA || type == ED25519 || type == ED448
+        || type == MLDSA44_ED25519 || type == ECDSA256 || type == ECDSA384 || type == ECDSA521) {
       return Util.byte2str(names[type - 1]);
     }
     return "UNKNOWN";

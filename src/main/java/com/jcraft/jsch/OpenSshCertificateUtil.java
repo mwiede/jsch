@@ -732,6 +732,17 @@ class OpenSshCertificateUtil {
       return new byte[][] {pubKey};
     }
 
+    if (algorithm.equals("ssh-mldsa44-ed25519")) {
+      int keyLength = buffer.getInt();
+      if (keyLength != KeyPairGenMlDsa44Ed25519.COMPOSITE_PUBLIC_KEY_BYTES) {
+        throw new JSchException("Invalid ML-DSA-44 + Ed25519 public key length: expected "
+            + KeyPairGenMlDsa44Ed25519.COMPOSITE_PUBLIC_KEY_BYTES + ", got " + keyLength);
+      }
+      byte[] pubKey = new byte[keyLength];
+      buffer.getByte(pubKey);
+      return new byte[][] {pubKey};
+    }
+
     if (algorithm.startsWith("ssh-ed448")) {
       int keyLength = buffer.getInt();
       if (keyLength != ED448_PUBLIC_KEY_LENGTH) {

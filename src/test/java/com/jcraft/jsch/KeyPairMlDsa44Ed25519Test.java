@@ -1,0 +1,246 @@
+package com.jcraft.jsch;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Base64;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Unit tests for the {@code ssh-mldsa44-ed25519} key type: loading and writing keys, signing and
+ * verifying through {@link KeyPair}, the OpenSSH certificate type, and host key verification in
+ * {@link KeyExchange}.
+ *
+ * <p>
+ * The vectors are the ones described in {@link SignatureMlDsa44Ed25519Test}.
+ */
+public class KeyPairMlDsa44Ed25519Test {
+  private static final String ALGORITHM = "ssh-mldsa44-ed25519";
+  private static final String PRIVATE_KEY_FILE = "mldsa44_ed25519/openssh_mldsa44_ed25519_1";
+  private static final String PUBLIC_KEY_FILE = "mldsa44_ed25519/openssh_mldsa44_ed25519_1.pub";
+  private static final String CERTIFICATE_FILE =
+      "mldsa44_ed25519/openssh_mldsa44_ed25519_1-cert.pub";
+  private static final int COMPOSITE_PUBLIC_KEY_BYTES = 1344;
+  private static final int SIGNATURE_BYTES = 2484;
+
+  private static JSch jsch;
+  private static byte[] publicKeyBlob;
+  private static byte[] vectorPublicKey;
+  private static byte[] vectorPrivateKey;
+  private static byte[] vectorMessage;
+
+  @BeforeAll
+  public static void loadVectors() throws Exception {
+    jsch = new JSch();
+    publicKeyBlob = publicKeyBlob(PUBLIC_KEY_FILE);
+    String json = new String(read("mldsa44_ed25519/composite-vectors.json"),
+        StandardCharsets.UTF_8);
+    vectorPublicKey = jsonBase64(json, "pk");
+    vectorPrivateKey = jsonBase64(json, "sk");
+    vectorMessage = jsonBase64(json, "m");
+  }
+
+  private static void assertSignsAndVerifies(KeyPair keyPair, byte[] message) throws Exception {
+    byte[] signature = keyPair.getSignature(message);
+    assertNotNull(signature);
+    assertEquals(4 + ALGORITHM.length() + 4 + SIGNATURE_BYTES, signature.length);
+    Signature verifier = keyPair.getVerifier();
+    verifier.update(message);
+    assertTrue(verifier.verify(signature));
+  }
+
+  @Test
+  public void testLoadOpenSshPrivateKeyFile() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    assertEquals(KeyPair.MLDSA44_ED25519, keyPair.getKeyType());
+    assertEquals(new String(keyPair.getKeyTypeName(), StandardCharsets.UTF_8), ALGORITHM);
+    assertArrayEquals(publicKeyBlob, keyPair.getPublicKeyBlob());
+    assertTrue(keyPair.getFingerPrint().startsWith("SHA256:"));
+    assertSignsAndVerifies(keyPair, vectorMessage);
+  }
+
+  @Test
+  public void testPublicKeyOnlyCanVerify() throws Exception {
+    KeyPair signer = KeyPair.load(jsch, ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    KeyPair verifier = new KeyPairMLDSA44Ed25519(jsch.instLogger,
+        Arrays.copyOfRange(publicKeyBlob, 4 + ALGORITHM.length() + 4, publicKeyBlob.length), null);
+    assertEquals(KeyPair.MLDSA44_ED25519, verifier.getKeyType());
+    byte[] message = "exchange hash".getBytes(StandardCharsets.UTF_8);
+    byte[] signature = signer.getSignature(message);
+    Signature publicVerifiers = verifier.getVerifier();
+    publicVerifiers.update(message);
+    assertTrue(publicVerifiers.verify(signature));
+  }
+
+  @Test
+  public void testWritePublicKey() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    keyPair.writePublicKey(out, "comment");
+    String[] fields = out.toString(StandardCharsets.UTF_8.name()).trim().split("\\s+");
+    assertEquals(ALGORITHM, fields[0]);
+    assertArrayEquals(publicKeyBlob, Base64.getDecoder().decode(fields[1]));
+    assertEquals("comment", fields[2]);
+  }
+
+  @Test
+  public void testGeneratedKeyPair() throws Exception {
+    KeyPair keyPair = KeyPair.genKeyPair(jsch, KeyPair.MLDSA44_ED25519);
+    assertEquals(KeyPair.MLDSA44_ED25519, keyPair.getKeyType());
+    assertEquals(COMPOSITE_PUBLIC_KEY_BYTES, keyPair.getPublicKeyBlob().length
+        - 4 - ALGORITHM.length() - 4);
+    assertSignsAndVerifies(keyPair, "generated".getBytes(StandardCharsets.UTF_8));
+  }
+
+  @Test
+  public void testOpenSshV1PrivateKeyRoundTrip() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    keyPair.writeOpenSSHv1PrivateKey(out, null);
+    KeyPair reloaded = KeyPair.load(jsch, out.toByteArray(), null);
+    assertEquals(KeyPair.MLDSA44_ED25519, reloaded.getKeyType());
+    assertArrayEquals(publicKeyBlob, reloaded.getPublicKeyBlob());
+    assertSignsAndVerifies(reloaded, vectorMessage);
+  }
+
+  @Test
+  public void testEncryptedOpenSshV1PrivateKeyRoundTrip() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    keyPair.writeOpenSSHv1PrivateKey(out, "secret".getBytes(StandardCharsets.UTF_8));
+    KeyPair reloaded = KeyPair.load(jsch, out.toByteArray(), null);
+    assertTrue(reloaded.isEncrypted());
+    assertTrue(reloaded.decrypt("secret"));
+    assertArrayEquals(publicKeyBlob, reloaded.getPublicKeyBlob());
+    assertSignsAndVerifies(reloaded, vectorMessage);
+  }
+
+  @Test
+  public void testSshAgentRoundTrip() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    keyPair.publicKeyComment = "agent comment";
+    byte[] reply = keyPair.forSSHAgent();
+    Buffer buf = new Buffer(reply);
+    assertEquals(ALGORITHM, new String(buf.getString(), StandardCharsets.UTF_8));
+    assertEquals(COMPOSITE_PUBLIC_KEY_BYTES, buf.getString().length);
+    assertEquals(COMPOSITE_PUBLIC_KEY_BYTES + 64, buf.getString().length);
+    assertEquals("agent comment", new String(buf.getString(), StandardCharsets.UTF_8));
+
+    KeyPair fromAgent = KeyPair.load(jsch, reply, null);
+    assertEquals(KeyPair.MLDSA44_ED25519, fromAgent.getKeyType());
+    assertArrayEquals(publicKeyBlob, fromAgent.getPublicKeyBlob());
+    assertEquals("agent comment", fromAgent.getPublicKeyComment());
+    assertSignsAndVerifies(fromAgent, vectorMessage);
+  }
+
+  @Test
+  public void testLoadCertificate() throws Exception {
+    String[] fields = new String(read(CERTIFICATE_FILE), StandardCharsets.UTF_8).trim()
+        .split("\\s+");
+    OpenSshCertificate certificate =
+        OpenSshCertificateParser.parse(jsch.instLogger, Base64.getDecoder().decode(fields[1]));
+    assertTrue(certificate.isHostCertificate());
+    assertArrayEquals(publicKeyBlob, certificate.getCertificatePublicKey());
+    // The certificate is signed by an Ed25519 key of the OpenSSH test data.
+    Buffer signingKey = new Buffer(certificate.getSignatureKey());
+    assertEquals("ssh-ed25519", new String(signingKey.getString(), StandardCharsets.UTF_8));
+  }
+
+  @Test
+  public void testHostKeyVerification() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    byte[] sigOfH = keyPair.getSignature(vectorMessage);
+    KeyExchange kex = newHostKeyExchange("ssh-mldsa44-ed25519");
+    assertTrue(kex.verify(ALGORITHM, publicKeyBlob, 4 + ALGORITHM.length(), sigOfH));
+  }
+
+  @Test
+  public void testHostKeyVerificationRejectsOtherNegotiatedType() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    byte[] sigOfH = keyPair.getSignature(vectorMessage);
+    KeyExchange kex = newHostKeyExchange("ssh-ed25519");
+    assertThrows(JSchException.class,
+        () -> kex.verify(ALGORITHM, publicKeyBlob, 4 + ALGORITHM.length(), sigOfH));
+  }
+
+  @Test
+  public void testHostKeyVerificationRejectsTamperedHash() throws Exception {
+    KeyPair keyPair = KeyPair.load(jsch,
+        ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    byte[] sigOfH = keyPair.getSignature(vectorMessage);
+    KeyExchange kex = newHostKeyExchange("ssh-mldsa44-ed25519");
+    kex.H = "a different exchange hash".getBytes(StandardCharsets.UTF_8);
+    assertFalse(kex.verify(ALGORITHM, publicKeyBlob, 4 + ALGORITHM.length(), sigOfH));
+  }
+
+  private KeyExchange newHostKeyExchange(String negotiated) throws Exception {
+    Session session = jsch.getSession("user", "host");
+    session.guess = new String[KeyExchange.PROPOSAL_MAX];
+    session.guess[KeyExchange.PROPOSAL_SERVER_HOST_KEY_ALGS] = negotiated;
+    TestKex kex = new TestKex();
+    kex.session = session;
+    kex.K_S = publicKeyBlob;
+    kex.H = vectorMessage;
+    return kex;
+  }
+
+  static class TestKex extends KeyExchange {
+    @Override
+    public void init(Session session, byte[] V_S, byte[] V_C, byte[] I_S, byte[] I_C)
+        throws Exception {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public boolean next(Buffer buf) throws Exception {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int getState() {
+      throw new UnsupportedOperationException();
+    }
+  }
+
+  private static byte[] publicKeyBlob(String resource) throws Exception {
+    return Base64.getDecoder().decode(
+        new String(read(resource), StandardCharsets.UTF_8).split("\\s")[1]);
+  }
+
+  private static byte[] jsonBase64(String json, String key) {
+    int keyIndex = json.indexOf("\"" + key + "\"");
+    int colon = json.indexOf(':', keyIndex);
+    int start = json.indexOf('"', colon) + 1;
+    int end = json.indexOf('"', start);
+    return Base64.getDecoder().decode(json.substring(start, end));
+  }
+
+  private static byte[] read(String resource) throws Exception {
+    try (InputStream in = KeyPairMlDsa44Ed25519Test.class.getClassLoader()
+        .getResourceAsStream(resource)) {
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      byte[] buf = new byte[8192];
+      int n;
+      while ((n = in.read(buf)) > 0) {
+        out.write(buf, 0, n);
+      }
+      return out.toByteArray();
+    }
+  }
+}
