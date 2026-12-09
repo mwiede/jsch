@@ -242,7 +242,8 @@ public class JSch {
       config.put("ssh-ed448", "com.jcraft.jsch.bc.SignatureEd448");
     }
     config.put("keypairgen_fromprivate.eddsa", "com.jcraft.jsch.bc.KeyPairGenEdDSA");
-    config.put("keypairgen.mldsa44_ed25519", "com.jcraft.jsch.bc.KeyPairGenMlDsa44Ed25519");
+    config.put("keypairgen.mldsa44_ed25519",
+        "com.jcraft.jsch.bc.BouncyCastleKeyPairGenMlDsa44Ed25519");
     config.put("ssh-mldsa44-ed25519", "com.jcraft.jsch.bc.SignatureMlDsa44Ed25519");
 
     config.put("StrictHostKeyChecking", "ask");

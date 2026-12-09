@@ -28,6 +28,7 @@
 
 package com.jcraft.jsch.bc;
 
+import com.jcraft.jsch.KeyPairGenMlDsa44Ed25519;
 import java.security.SecureRandom;
 import org.bouncycastle.crypto.AsymmetricCipherKeyPair;
 import org.bouncycastle.crypto.generators.MLDSAKeyPairGenerator;
@@ -38,7 +39,7 @@ import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters;
 import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters;
 
 /** Generates an {@code ssh-mldsa44-ed25519} key pair for {@code KeyPairMLDSA44Ed25519}. */
-public class KeyPairGenMlDsa44Ed25519 implements com.jcraft.jsch.KeyPairGenMlDsa44Ed25519 {
+public class BouncyCastleKeyPairGenMlDsa44Ed25519 implements KeyPairGenMlDsa44Ed25519 {
   private byte[] pub;
   private byte[] prv;
 

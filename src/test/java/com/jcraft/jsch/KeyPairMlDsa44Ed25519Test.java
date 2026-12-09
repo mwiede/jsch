@@ -123,7 +123,7 @@ public class KeyPairMlDsa44Ed25519Test {
     keyPair.writeOpenSSHv1PrivateKey(out, "secret".getBytes(StandardCharsets.UTF_8));
     KeyPair reloaded = KeyPair.load(jsch, out.toByteArray(), null);
     assertTrue(reloaded.isEncrypted());
-    assertTrue(reloaded.decrypt("secret"));
+    assertTrue(reloaded.decrypt("secret".getBytes(StandardCharsets.UTF_8)));
     assertArrayEquals(publicKeyBlob, reloaded.getPublicKeyBlob());
     assertSignsAndVerifies(reloaded, vectorMessage);
   }

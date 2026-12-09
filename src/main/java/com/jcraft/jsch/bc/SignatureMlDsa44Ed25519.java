@@ -31,6 +31,7 @@ package com.jcraft.jsch.bc;
 import com.jcraft.jsch.Buffer;
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.SignatureEdDSA;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -101,13 +102,10 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
   private static final byte[] COMPOSITE_LABEL =
       "COMPSIG-MLDSA44-Ed25519-SHA512".getBytes(StandardCharsets.UTF_8);
 
-  private final MessageDigest sha512;
+  private final ByteArrayOutputStream message = new ByteArrayOutputStream();
   private MLDSASigner mldsa;
   private Ed25519Signer ed25519;
 
-  public SignatureMlDsa44Ed25519() throws NoSuchAlgorithmException {
-    sha512 = MessageDigest.getInstance("SHA-512");
-  }
 
   @Override
   public void init() throws Exception {
@@ -125,7 +123,7 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     ed25519 = new Ed25519Signer();
     ed25519.init(false,
         new Ed25519PublicKeyParameters(copy(key, MLDSA44_PUBLIC_KEY_BYTES, ED25519_KEY_BYTES), 0));
-    sha512.reset();
+    message.reset();
   }
 
   @Override
@@ -139,7 +137,7 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     ed25519 = new Ed25519Signer();
     ed25519.init(true, new Ed25519PrivateKeyParameters(
         copy(key, MLDSA44_SEED_BYTES, ED25519_KEY_BYTES), 0));
-    sha512.reset();
+    message.reset();
   }
 
   @Override
@@ -147,7 +145,7 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     if (mldsa == null) {
       throw new JSchException(NAME + ": no key has been set");
     }
-    sha512.update(message);
+    this.message.write(message, 0, message.length);
   }
 
   @Override
@@ -155,7 +153,7 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     if (mldsa == null || ed25519 == null) {
       throw new JSchException(NAME + ": no private key has been set");
     }
-    byte[] representative = representative(sha512.digest());
+    byte[] representative = representative(sha512(message.toByteArray()));
     mldsa.update(representative, 0, representative.length);
     ed25519.update(representative, 0, representative.length);
     byte[] mldsaSignature = mldsa.generateSignature();
@@ -183,13 +181,17 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
           NAME + ": signature must be " + SIGNATURE_BYTES + " bytes, got " + signature.length);
     }
 
-    byte[] representative = representative(sha512.digest());
+    byte[] representative = representative(sha512(message.toByteArray()));
     mldsa.update(representative, 0, representative.length);
     boolean mldsaValid = mldsa.verifySignature(copy(signature, 0, MLDSA44_SIGNATURE_BYTES));
     ed25519.update(representative, 0, representative.length);
     boolean ed25519Valid = ed25519.verifySignature(
         copy(signature, MLDSA44_SIGNATURE_BYTES, ED25519_SIGNATURE_BYTES));
     return mldsaValid && ed25519Valid;
+  }
+
+  private static byte[] sha512(byte[] data) throws NoSuchAlgorithmException {
+    return MessageDigest.getInstance("SHA-512").digest(data);
   }
 
   private static ParametersWithContext withContext(org.bouncycastle.crypto.CipherParameters key) {

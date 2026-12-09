@@ -42,17 +42,17 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
   private static final int PUBLIC_KEY_BYTES = 1344;
   private static final int PRIVATE_KEY_BYTES = 64;
 
-  private byte[] pub_array;
-  private byte[] prv_array;
+  private byte[] pubArray;
+  private byte[] prvArray;
 
   KeyPairMLDSA44Ed25519(JSch.InstanceLogger instLogger) {
     this(instLogger, null, null);
   }
 
-  KeyPairMLDSA44Ed25519(JSch.InstanceLogger instLogger, byte[] pub_array, byte[] prv_array) {
+  KeyPairMLDSA44Ed25519(JSch.InstanceLogger instLogger, byte[] pubArray, byte[] prvArray) {
     super(instLogger);
-    this.pub_array = pub_array;
-    this.prv_array = prv_array;
+    this.pubArray = pubArray;
+    this.prvArray = prvArray;
   }
 
   @Override
@@ -68,11 +68,13 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
   @Override
   public void generate(int key_size) throws JSchException {
     try {
-      Class<?> c = Class.forName(JSch.getConfig("keypairgen.mldsa44_ed25519"));
-      Object keypairgen = c.getDeclaredConstructor().newInstance();
-      keypairgen.getClass().getMethod("init").invoke(keypairgen);
-      pub_array = (byte[]) keypairgen.getClass().getMethod("getPub").invoke(keypairgen);
-      prv_array = (byte[]) keypairgen.getClass().getMethod("getPrv").invoke(keypairgen);
+      Class<? extends KeyPairGenMlDsa44Ed25519> c = Class
+          .forName(JSch.getConfig("keypairgen.mldsa44_ed25519"))
+          .asSubclass(KeyPairGenMlDsa44Ed25519.class);
+      KeyPairGenMlDsa44Ed25519 keypairgen = c.getDeclaredConstructor().newInstance();
+      keypairgen.init();
+      pubArray = keypairgen.getPub();
+      prvArray = keypairgen.getPrv();
     } catch (Exception | LinkageError e) {
       throw new JSchException(e.toString(), e);
     }
@@ -97,13 +99,13 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
   @Override
   byte[] getOpenSSHv1PrivateKeyBlob() {
     byte[] keyTypeName = getKeyTypeName();
-    if (keyTypeName == null || pub_array == null || prv_array == null) {
+    if (keyTypeName == null || pubArray == null || prvArray == null) {
       return null;
     }
     Buffer buf = new Buffer();
     buf.putString(keyTypeName);
-    buf.putString(pub_array);
-    buf.putString(prv_array);
+    buf.putString(pubArray);
+    buf.putString(prvArray);
     return buf.buffer;
   }
 
@@ -131,10 +133,10 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
       if (!NAME.equals(Util.byte2str(prvKeyBuffer.getString()))) {
         throw new JSchException("invalid key type");
       }
-      pub_array = prvKeyBuffer.getString(); // string public key
-      prv_array = prvKeyBuffer.getString(); // string private key (the two seeds)
+      pubArray = prvKeyBuffer.getString(); // string public key
+      prvArray = prvKeyBuffer.getString(); // string private key (the two seeds)
       publicKeyComment = Util.byte2str(prvKeyBuffer.getString());
-      return pub_array.length == PUBLIC_KEY_BYTES && prv_array.length == PRIVATE_KEY_BYTES;
+      return pubArray.length == PUBLIC_KEY_BYTES && prvArray.length == PRIVATE_KEY_BYTES;
     } catch (Exception e) {
       if (instLogger.getLogger().isEnabled(Logger.ERROR)) {
         instLogger.getLogger().log(Logger.ERROR, "failed to parse key", e);
@@ -149,12 +151,12 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
     if (foo != null) {
       return foo;
     }
-    if (pub_array == null) {
+    if (pubArray == null) {
       return null;
     }
     byte[][] tmp = new byte[2][];
     tmp[0] = getKeyTypeName();
-    tmp[1] = pub_array;
+    tmp[1] = pubArray;
     return Buffer.fromBytes(tmp).buffer;
   }
 
@@ -178,7 +180,7 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
           Class.forName(JSch.getConfig(alg)).asSubclass(SignatureEdDSA.class);
       SignatureEdDSA signature = c.getDeclaredConstructor().newInstance();
       signature.init();
-      signature.setPrvKey(prv_array);
+      signature.setPrvKey(prvArray);
       signature.update(data);
       byte[] sig = signature.sign();
       byte[][] tmp = new byte[2][];
@@ -208,12 +210,12 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
           Class.forName(JSch.getConfig(alg)).asSubclass(SignatureEdDSA.class);
       SignatureEdDSA signature = c.getDeclaredConstructor().newInstance();
       signature.init();
-      if (pub_array == null && getPublicKeyBlob() != null) {
+      if (pubArray == null && getPublicKeyBlob() != null) {
         Buffer buf = new Buffer(getPublicKeyBlob());
         buf.getString();
-        pub_array = buf.getString();
+        pubArray = buf.getString();
       }
-      signature.setPubKey(pub_array);
+      signature.setPubKey(pubArray);
       return signature;
     } catch (Exception | LinkageError e) {
       if (instLogger.getLogger().isEnabled(Logger.ERROR)) {
@@ -226,6 +228,6 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
   @Override
   public void dispose() {
     super.dispose();
-    Util.bzero(prv_array);
+    Util.bzero(prvArray);
   }
 }
