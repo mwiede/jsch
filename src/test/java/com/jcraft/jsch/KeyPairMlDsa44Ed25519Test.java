@@ -129,22 +129,11 @@ public class KeyPairMlDsa44Ed25519Test {
   }
 
   @Test
-  public void testSshAgentRoundTrip() throws Exception {
+  public void testAddingToAgentIsRejected() throws Exception {
     KeyPair keyPair = KeyPair.load(jsch,
         ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
-    keyPair.publicKeyComment = "agent comment";
-    byte[] reply = keyPair.forSSHAgent();
-    Buffer buf = new Buffer(reply);
-    assertEquals(ALGORITHM, new String(buf.getString(), StandardCharsets.UTF_8));
-    assertEquals(COMPOSITE_PUBLIC_KEY_BYTES, buf.getString().length);
-    assertEquals(COMPOSITE_PUBLIC_KEY_BYTES + 64, buf.getString().length);
-    assertEquals("agent comment", new String(buf.getString(), StandardCharsets.UTF_8));
-
-    KeyPair fromAgent = KeyPair.load(jsch, reply, null);
-    assertEquals(KeyPair.MLDSA44_ED25519, fromAgent.getKeyType());
-    assertArrayEquals(publicKeyBlob, fromAgent.getPublicKeyBlob());
-    assertEquals("agent comment", fromAgent.getPublicKeyComment());
-    assertSignsAndVerifies(fromAgent, vectorMessage);
+    JSchException e = assertThrows(JSchException.class, keyPair::forSSHAgent);
+    assertTrue(e.getMessage().contains("ssh-mldsa44-ed25519"));
   }
 
   @Test

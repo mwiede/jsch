@@ -28,8 +28,6 @@
 
 package com.jcraft.jsch;
 
-import java.util.Arrays;
-
 /**
  * An ML-DSA-44 + Ed25519 composite key pair ({@code ssh-mldsa44-ed25519}).
  *
@@ -111,34 +109,8 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
 
   @Override
   public byte[] forSSHAgent() throws JSchException {
-    if (isEncrypted()) {
-      throw new JSchException("key is encrypted.");
-    }
-    // The agent format carries the public key twice: once on its own and once before the seeds.
-    byte[] privateKeyPart = new byte[pub_array.length + prv_array.length];
-    System.arraycopy(pub_array, 0, privateKeyPart, 0, pub_array.length);
-    System.arraycopy(prv_array, 0, privateKeyPart, pub_array.length, prv_array.length);
-    Buffer buf = new Buffer();
-    buf.putString(getKeyTypeName());
-    buf.putString(pub_array);
-    buf.putString(privateKeyPart);
-    buf.putString(Util.str2byte(publicKeyComment));
-    byte[] result = new byte[buf.getLength()];
-    buf.getByte(result, 0, result.length);
-    return result;
-  }
-
-  static KeyPair fromSSHAgent(JSch.InstanceLogger instLogger, Buffer buf) throws JSchException {
-    byte[][] tmp = buf.getBytes(4, "invalid key format");
-    if (tmp[1].length != PUBLIC_KEY_BYTES
-        || tmp[2].length != PUBLIC_KEY_BYTES + PRIVATE_KEY_BYTES) {
-      throw new JSchException("invalid key format");
-    }
-    KeyPairMLDSA44Ed25519 kpair = new KeyPairMLDSA44Ed25519(instLogger, tmp[1],
-        Arrays.copyOfRange(tmp[2], PUBLIC_KEY_BYTES, tmp[2].length));
-    kpair.publicKeyComment = Util.byte2str(tmp[3]);
-    kpair.vendor = VENDOR_OPENSSH;
-    return kpair;
+    // Adding this key type to an agent has not been exercised against an agent implementation.
+    throw new JSchException(NAME + ": adding this key type to an agent is not supported");
   }
 
   @Override

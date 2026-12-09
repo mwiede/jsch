@@ -1077,8 +1077,6 @@ public abstract class KeyPair {
         kpair = KeyPairEd25519.fromSSHAgent(instLogger, buf);
       } else if (_type.equals("ssh-ed448")) {
         kpair = KeyPairEd448.fromSSHAgent(instLogger, buf);
-      } else if (_type.equals("ssh-mldsa44-ed25519")) {
-        kpair = KeyPairMLDSA44Ed25519.fromSSHAgent(instLogger, buf);
       } else {
         throw new JSchException("privatekey: invalid key " + _type);
       }
