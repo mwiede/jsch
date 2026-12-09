@@ -31,6 +31,7 @@ import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.SignatureEdDSA;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
@@ -129,12 +130,18 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     if (key == null || key.length != PRIVATE_KEY_BYTES) {
       throw new JSchException(NAME + ": private key must be " + PRIVATE_KEY_BYTES + " bytes");
     }
-    mldsa = new MLDSASigner();
-    mldsa.init(true, withContext(new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44,
-        copy(key, 0, MLDSA44_SEED_BYTES))));
-    ed25519 = new Ed25519Signer();
-    ed25519.init(true,
-        new Ed25519PrivateKeyParameters(copy(key, MLDSA44_SEED_BYTES, ED25519_KEY_BYTES), 0));
+    byte[] mldsaSeed = copy(key, 0, MLDSA44_SEED_BYTES);
+    byte[] ed25519Seed = copy(key, MLDSA44_SEED_BYTES, ED25519_KEY_BYTES);
+    try {
+      mldsa = new MLDSASigner();
+      mldsa.init(true,
+          withContext(new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44, mldsaSeed)));
+      ed25519 = new Ed25519Signer();
+      ed25519.init(true, new Ed25519PrivateKeyParameters(ed25519Seed, 0));
+    } finally {
+      Arrays.fill(mldsaSeed, (byte) 0);
+      Arrays.fill(ed25519Seed, (byte) 0);
+    }
     message.reset();
   }
 
@@ -177,6 +184,9 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     if (signature.length != SIGNATURE_BYTES) {
       throw new JSchException(
           NAME + ": signature must be " + SIGNATURE_BYTES + " bytes, got " + signature.length);
+    }
+    if (buf.getOffSet() != sig.length) {
+      throw new JSchException(NAME + ": trailing bytes after the signature");
     }
 
     byte[] representative = representative(sha512(message.toByteArray()));

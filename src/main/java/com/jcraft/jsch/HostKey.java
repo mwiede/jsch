@@ -77,7 +77,7 @@ public class HostKey {
         this.type = ED25519;
       } else if (key[8] == 'e' && key[10] == '4') {
         this.type = ED448;
-      } else if (key[8] == 'm' && key[13] == '4' && key[14] == '4') {
+      } else if (key.length > 14 && key[8] == 'm' && key[13] == '4' && key[14] == '4') {
         this.type = MLDSA44_ED25519;
       } else if (key[8] == 'a' && key[20] == '2') {
         this.type = ECDSA256;

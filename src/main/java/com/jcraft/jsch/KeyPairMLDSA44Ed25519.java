@@ -134,7 +134,12 @@ class KeyPairMLDSA44Ed25519 extends KeyPair {
       pubArray = prvKeyBuffer.getString(); // string public key
       prvArray = prvKeyBuffer.getString(); // string private key (the two seeds)
       publicKeyComment = Util.byte2str(prvKeyBuffer.getString());
-      return pubArray.length == PUBLIC_KEY_BYTES && prvArray.length == PRIVATE_KEY_BYTES;
+      if (pubArray.length == PUBLIC_KEY_BYTES && prvArray.length == PRIVATE_KEY_BYTES) {
+        return true;
+      }
+      Util.bzero(prvArray);
+      prvArray = null;
+      throw new JSchException("invalid key lengths");
     } catch (Exception e) {
       if (instLogger.getLogger().isEnabled(Logger.ERROR)) {
         instLogger.getLogger().log(Logger.ERROR, "failed to parse key", e);

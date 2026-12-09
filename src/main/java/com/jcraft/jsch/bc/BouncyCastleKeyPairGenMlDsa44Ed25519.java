@@ -28,6 +28,7 @@ package com.jcraft.jsch.bc;
 
 import com.jcraft.jsch.KeyPairGenMlDsa44Ed25519;
 import java.security.SecureRandom;
+import java.util.Arrays;
 import org.bouncycastle.crypto.AsymmetricCipherKeyPair;
 import org.bouncycastle.crypto.generators.MLDSAKeyPairGenerator;
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
@@ -62,6 +63,8 @@ public class BouncyCastleKeyPairGenMlDsa44Ed25519 implements KeyPairGenMlDsa44Ed
     System.arraycopy(mldsaSeed, 0, prv, 0, SignatureMlDsa44Ed25519.MLDSA44_SEED_BYTES);
     System.arraycopy(ed25519Seed, 0, prv, SignatureMlDsa44Ed25519.MLDSA44_SEED_BYTES,
         SignatureMlDsa44Ed25519.ED25519_KEY_BYTES);
+    Arrays.fill(mldsaSeed, (byte) 0);
+    Arrays.fill(ed25519Seed, (byte) 0);
   }
 
   @Override

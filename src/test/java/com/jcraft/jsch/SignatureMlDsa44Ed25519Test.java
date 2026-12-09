@@ -162,6 +162,17 @@ public class SignatureMlDsa44Ed25519Test {
   }
 
   @Test
+  public void testTrailingBytesAfterSignatureAreRejected() throws Exception {
+    byte[] framed = framed(vectorSignature);
+    byte[] longer = Arrays.copyOf(framed, framed.length + 3);
+    SignatureEdDSA sig = signature();
+    sig.init();
+    sig.setPubKey(vectorPublicKey);
+    sig.update(vectorMessage);
+    assertThrows(JSchException.class, () -> sig.verify(longer));
+  }
+
+  @Test
   public void testSeedsOfLampsVectorExpandToItsPublicKey() throws Exception {
     byte[] mldsaSeed = Arrays.copyOfRange(vectorPrivateKey, 0, 32);
     byte[] edSeed = Arrays.copyOfRange(vectorPrivateKey, 32, 64);

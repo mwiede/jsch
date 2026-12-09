@@ -633,8 +633,6 @@ public abstract class KeyExchange {
       case OpenSshCertificateKeyTypes.RSA_SHA2_256_CERT_V01:
       case OpenSshCertificateKeyTypes.RSA_SHA2_512_CERT_V01:
         return OpenSshCertificateKeyTypes.SSH_RSA_CERT_V01;
-      case OpenSshCertificateKeyTypes.SSH_MLDSA44_ED25519_CERT:
-        return "ssh-mldsa44-ed25519";
       default:
         return alg;
     }

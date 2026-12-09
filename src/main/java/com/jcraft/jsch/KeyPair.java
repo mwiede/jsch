@@ -1821,7 +1821,11 @@ public abstract class KeyPair {
 
       return new KeyPairECDSA(instLogger, name, r_array, s_array, null);
     } else if (typ.equals("ssh-mldsa44-ed25519")) {
-      byte[] pub_array = new byte[_buf.getInt()];
+      int keyLength = _buf.getInt();
+      if (keyLength != KeyPairGenMlDsa44Ed25519.COMPOSITE_PUBLIC_KEY_BYTES) {
+        throw new JSchException("Invalid ML-DSA-44 + Ed25519 public key length: " + keyLength);
+      }
+      byte[] pub_array = new byte[keyLength];
       _buf.getByte(pub_array);
       return new KeyPairMLDSA44Ed25519(instLogger, pub_array, null);
     } else if (typ.equals("ssh-ed25519") || typ.equals("ssh-ed448")) {

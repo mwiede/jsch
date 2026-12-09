@@ -178,6 +178,69 @@ public class KeyPairMlDsa44Ed25519Test {
     assertFalse(kex.verify(ALGORITHM, publicKeyBlob, 4 + ALGORITHM.length(), sigOfH));
   }
 
+  @Test
+  public void testHostKeyCertificateVerification() throws Exception {
+    KeyPair keyPair =
+        KeyPair.load(jsch, ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    byte[] sigOfH = keyPair.getSignature(vectorMessage);
+    byte[] certificate = Base64.getDecoder()
+        .decode(new String(read(CERTIFICATE_FILE), StandardCharsets.UTF_8).trim().split("\\s+")[1]);
+    KeyExchange kex = newHostKeyExchange("ssh-mldsa44-ed25519-cert");
+    assertTrue(kex.verify("ssh-mldsa44-ed25519-cert", certificate, 0, sigOfH));
+  }
+
+  @Test
+  public void testPlainKeyIsRejectedWhenCertificateWasNegotiated() throws Exception {
+    KeyPair keyPair =
+        KeyPair.load(jsch, ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    byte[] sigOfH = keyPair.getSignature(vectorMessage);
+    KeyExchange kex = newHostKeyExchange("ssh-mldsa44-ed25519-cert");
+    assertThrows(JSchException.class,
+        () -> kex.verify("ssh-mldsa44-ed25519", publicKeyBlob, 4 + ALGORITHM.length(), sigOfH));
+  }
+
+  @Test
+  public void testCertificateIsRejectedWhenPlainKeyWasNegotiated() throws Exception {
+    KeyPair keyPair =
+        KeyPair.load(jsch, ResourceUtil.getResourceFile(getClass(), PRIVATE_KEY_FILE));
+    byte[] sigOfH = keyPair.getSignature(vectorMessage);
+    byte[] certificate = Base64.getDecoder()
+        .decode(new String(read(CERTIFICATE_FILE), StandardCharsets.UTF_8).trim().split("\\s+")[1]);
+    KeyExchange kex = newHostKeyExchange("ssh-mldsa44-ed25519");
+    assertThrows(JSchException.class,
+        () -> kex.verify("ssh-mldsa44-ed25519-cert", certificate, 0, sigOfH));
+  }
+
+  @Test
+  public void testPublicKeyWithWrongLengthInKeyFileIsRejected() throws Exception {
+    // An OpenSSH v1 container whose embedded public key claims a wrong length.
+    ByteArrayOutputStream bogus = new ByteArrayOutputStream();
+    byte[] bogusKey = publicKeyBlob.clone();
+    bogusKey[4 + ALGORITHM.length()] = 0;
+    bogusKey[4 + ALGORITHM.length() + 1] = 0;
+    bogusKey[4 + ALGORITHM.length() + 2] = 0x7f; // length 0x7fffffff
+    bogusKey[4 + ALGORITHM.length() + 3] = (byte) 0xff;
+    bogus.write("openssh-key-v1\0".getBytes(StandardCharsets.US_ASCII));
+    putString(bogus, "none".getBytes(StandardCharsets.UTF_8));
+    putString(bogus, "none".getBytes(StandardCharsets.UTF_8));
+    putString(bogus, new byte[0]);
+    bogus.write(0);
+    bogus.write(0);
+    bogus.write(0);
+    bogus.write(1);
+    putString(bogus, bogusKey);
+    putString(bogus, new byte[16]);
+    assertThrows(JSchException.class, () -> KeyPair.load(jsch, bogus.toByteArray(), null));
+  }
+
+  private static void putString(ByteArrayOutputStream out, byte[] value) {
+    out.write((value.length >>> 24) & 0xff);
+    out.write((value.length >>> 16) & 0xff);
+    out.write((value.length >>> 8) & 0xff);
+    out.write(value.length & 0xff);
+    out.write(value, 0, value.length);
+  }
+
   private KeyExchange newHostKeyExchange(String negotiated) throws Exception {
     Session session = jsch.getSession("user", "host");
     session.guess = new String[KeyExchange.PROPOSAL_MAX];
