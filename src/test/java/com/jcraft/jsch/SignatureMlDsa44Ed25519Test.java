@@ -40,8 +40,8 @@ public class SignatureMlDsa44Ed25519Test {
 
   @BeforeAll
   public static void loadVectors() throws Exception {
-    String json = new String(read("mldsa44_ed25519/composite-vectors.json"),
-        StandardCharsets.UTF_8);
+    String json =
+        new String(read("mldsa44_ed25519/composite-vectors.json"), StandardCharsets.UTF_8);
     vectorMessage = jsonBase64(json, "m");
     vectorPublicKey = jsonBase64(json, "pk");
     vectorPrivateKey = jsonBase64(json, "sk");
@@ -50,8 +50,9 @@ public class SignatureMlDsa44Ed25519Test {
     assertEquals(64, vectorPrivateKey.length);
     assertEquals(SIGNATURE_BYTES, vectorSignature.length);
 
-    String pubLine = new String(read("mldsa44_ed25519/openssh_mldsa44_ed25519_1.pub"),
-        StandardCharsets.UTF_8).split("\\s")[1];
+    String pubLine =
+        new String(read("mldsa44_ed25519/openssh_mldsa44_ed25519_1.pub"), StandardCharsets.UTF_8)
+            .split("\\s")[1];
     opensshPublicKeyBlob = Base64.getDecoder().decode(pubLine);
     assertEquals(4 + ALGORITHM.length() + 4 + COMPOSITE_PUBLIC_KEY_BYTES,
         opensshPublicKeyBlob.length);
@@ -165,20 +166,17 @@ public class SignatureMlDsa44Ed25519Test {
     byte[] mldsaSeed = Arrays.copyOfRange(vectorPrivateKey, 0, 32);
     byte[] edSeed = Arrays.copyOfRange(vectorPrivateKey, 32, 64);
     byte[] expanded = new byte[COMPOSITE_PUBLIC_KEY_BYTES];
-    System.arraycopy(
-        new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44, mldsaSeed).getPublicKeyParameters()
-            .getEncoded(),
-        0, expanded, 0, 1312);
-    System.arraycopy(
-        new Ed25519PrivateKeyParameters(edSeed, 0).generatePublicKey().getEncoded(), 0, expanded,
-        1312, 32);
+    System.arraycopy(new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44, mldsaSeed)
+        .getPublicKeyParameters().getEncoded(), 0, expanded, 0, 1312);
+    System.arraycopy(new Ed25519PrivateKeyParameters(edSeed, 0).generatePublicKey().getEncoded(), 0,
+        expanded, 1312, 32);
     assertArrayEquals(vectorPublicKey, expanded);
   }
 
   /**
-   * Reads the unencrypted OpenSSH private key file of test key #1 as OpenSSH writes it: after
-   * the two checkints and the key type come the public key and the private key. The public key
-   * must equal the one in the matching .pub file, and the private key must sign with it.
+   * Reads the unencrypted OpenSSH private key file of test key #1 as OpenSSH writes it: after the
+   * two checkints and the key type come the public key and the private key. The public key must
+   * equal the one in the matching .pub file, and the private key must sign with it.
    */
   @Test
   public void testOpenSshPrivateKeyFileMatchesPublicKeyFile() throws Exception {
@@ -206,10 +204,8 @@ public class SignatureMlDsa44Ed25519Test {
     assertEquals(COMPOSITE_PUBLIC_KEY_BYTES, publicKey.length);
     assertEquals(64, privateKey.length);
     assertArrayEquals(opensshPublicKeyBlob, publicKeyBlob);
-    assertArrayEquals(
-        Arrays.copyOfRange(opensshPublicKeyBlob, 4 + ALGORITHM.length() + 4,
-            opensshPublicKeyBlob.length),
-        publicKey);
+    assertArrayEquals(Arrays.copyOfRange(opensshPublicKeyBlob, 4 + ALGORITHM.length() + 4,
+        opensshPublicKeyBlob.length), publicKey);
 
     byte[] message = "exchange hash".getBytes(StandardCharsets.UTF_8);
     SignatureEdDSA signer = signature();
@@ -233,8 +229,8 @@ public class SignatureMlDsa44Ed25519Test {
   }
 
   private static byte[] read(String resource) throws Exception {
-    try (InputStream in = SignatureMlDsa44Ed25519Test.class.getClassLoader()
-        .getResourceAsStream(resource)) {
+    try (InputStream in =
+        SignatureMlDsa44Ed25519Test.class.getClassLoader().getResourceAsStream(resource)) {
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       byte[] buf = new byte[8192];
       int n;

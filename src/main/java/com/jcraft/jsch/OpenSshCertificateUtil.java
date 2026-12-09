@@ -750,6 +750,7 @@ class OpenSshCertificateUtil {
     throw new JSchUnknownPublicKeyAlgorithmException(
         "Unknown algorithm '" + algorithm.trim() + "'");
   }
+
   private static byte[] readCompositePublicKey(Buffer buffer) throws JSchException {
     int keyLength = buffer.getInt();
     if (keyLength != KeyPairGenMlDsa44Ed25519.COMPOSITE_PUBLIC_KEY_BYTES) {

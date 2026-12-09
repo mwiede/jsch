@@ -1,28 +1,26 @@
 /*
  * Copyright (c) 2012-2018 ymnk, JCraft,Inc. All rights reserved.
  *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
+ * Redistribution and use in source and binary forms, with or without modification, are permitted
+ * provided that the following conditions are met:
  *
- * 1. Redistributions of source code must retain the above copyright notice, this
- * list of conditions and the following disclaimer.
+ * 1. Redistributions of source code must retain the above copyright notice, this list of conditions
+ * and the following disclaimer.
  *
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- * this list of conditions and the following disclaimer in the documentation
- * and/or other materials provided with the distribution.
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list of
+ * conditions and the following disclaimer in the documentation and/or other materials provided with
+ * the distribution.
  *
- * 3. The names of the authors may not be used to endorse or promote products
- * derived from this software without specific prior written permission.
+ * 3. The names of the authors may not be used to endorse or promote products derived from this
+ * software without specific prior written permission.
  *
- * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES,
- * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
- * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
- * JCRAFT, INC. OR ANY CONTRIBUTORS TO THIS SOFTWARE BE LIABLE FOR ANY DIRECT,
- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
- * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
- * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL JCRAFT, INC. OR ANY CONTRIBUTORS TO THIS SOFTWARE BE LIABLE FOR ANY
+ * DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
@@ -135,8 +133,8 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     mldsa.init(true, withContext(new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44,
         copy(key, 0, MLDSA44_SEED_BYTES))));
     ed25519 = new Ed25519Signer();
-    ed25519.init(true, new Ed25519PrivateKeyParameters(
-        copy(key, MLDSA44_SEED_BYTES, ED25519_KEY_BYTES), 0));
+    ed25519.init(true,
+        new Ed25519PrivateKeyParameters(copy(key, MLDSA44_SEED_BYTES, ED25519_KEY_BYTES), 0));
     message.reset();
   }
 
@@ -185,8 +183,8 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
     mldsa.update(representative, 0, representative.length);
     boolean mldsaValid = mldsa.verifySignature(copy(signature, 0, MLDSA44_SIGNATURE_BYTES));
     ed25519.update(representative, 0, representative.length);
-    boolean ed25519Valid = ed25519.verifySignature(
-        copy(signature, MLDSA44_SIGNATURE_BYTES, ED25519_SIGNATURE_BYTES));
+    boolean ed25519Valid =
+        ed25519.verifySignature(copy(signature, MLDSA44_SIGNATURE_BYTES, ED25519_SIGNATURE_BYTES));
     return mldsaValid && ed25519Valid;
   }
 
@@ -199,8 +197,8 @@ public class SignatureMlDsa44Ed25519 implements SignatureEdDSA {
   }
 
   private static byte[] representative(byte[] hash) {
-    byte[] representative = new byte
-        [COMPOSITE_PREFIX.length + COMPOSITE_LABEL.length + 1 + hash.length];
+    byte[] representative =
+        new byte[COMPOSITE_PREFIX.length + COMPOSITE_LABEL.length + 1 + hash.length];
     int offset = 0;
     System.arraycopy(COMPOSITE_PREFIX, 0, representative, offset, COMPOSITE_PREFIX.length);
     offset += COMPOSITE_PREFIX.length;

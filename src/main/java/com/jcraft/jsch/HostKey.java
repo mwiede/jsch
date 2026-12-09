@@ -30,11 +30,10 @@ import java.util.Locale;
 
 public class HostKey {
 
-  private static final byte[][] names =
-      {Util.str2byte("ssh-dss"), Util.str2byte("ssh-rsa"), Util.str2byte("ecdsa-sha2-nistp256"),
-          Util.str2byte("ecdsa-sha2-nistp384"), Util.str2byte("ecdsa-sha2-nistp521"),
-          Util.str2byte("ssh-ed25519"), Util.str2byte("ssh-ed448"),
-          Util.str2byte("ssh-mldsa44-ed25519")};
+  private static final byte[][] names = {Util.str2byte("ssh-dss"), Util.str2byte("ssh-rsa"),
+      Util.str2byte("ecdsa-sha2-nistp256"), Util.str2byte("ecdsa-sha2-nistp384"),
+      Util.str2byte("ecdsa-sha2-nistp521"), Util.str2byte("ssh-ed25519"),
+      Util.str2byte("ssh-ed448"), Util.str2byte("ssh-mldsa44-ed25519")};
 
   public static final int UNKNOWN = -1;
   public static final int GUESS = 0;
