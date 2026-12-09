@@ -70,6 +70,7 @@ public class ProxyHTTP implements Proxy {
   @Override
   public void connect(SocketFactory socket_factory, String host, int port, int timeout)
       throws JSchException {
+    checkConnectHost(host);
     try {
       if (socket_factory == null) {
         socket = Util.createSocket(proxy_host, proxy_port, timeout);
@@ -186,6 +187,20 @@ public class ProxyHTTP implements Proxy {
 
   public static int getDefaultPort() {
     return DEFAULTPORT;
+  }
+
+  // The host goes into the request target of the CONNECT request line, which per RFC 9110 3.2.2
+  // and 9112 3.2.3 may only hold visible US-ASCII. A space ends the target and a CR or LF ends the
+  // line, so anything below 0x21 or 0x7f lets the caller's host name add headers or whole requests
+  // to the stream the proxy reads.
+  static void checkConnectHost(String host) throws JSchException {
+    for (int i = 0; i < host.length(); i++) {
+      char c = host.charAt(i);
+      if (c <= ' ' || c == 0x7f) {
+        throw new JSchProxyException("ProxyHTTP: invalid character 0x" + Integer.toHexString(c)
+            + " at index " + i + " of the host name");
+      }
+    }
   }
 
   static String readStatus(InputStream in) throws IOException {
