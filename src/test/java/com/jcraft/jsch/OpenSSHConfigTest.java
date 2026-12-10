@@ -2,6 +2,7 @@ package com.jcraft.jsch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -108,6 +109,24 @@ class OpenSSHConfigTest {
     OpenSSHConfig parse = OpenSSHConfig.parse(configKey + " 42");
     ConfigRepository.Config config = parse.getConfig("");
     assertEquals("42000", config.getValue(configKey));
+  }
+
+  @Test
+  void matchBlockIsNotAppliedToEveryHost() throws IOException {
+    OpenSSHConfig parse = OpenSSHConfig.parse("Match host legacy.example.com\n"
+        + "  StrictHostKeyChecking no\n" + "\n" + "Host *\n" + "  User u1\n");
+    assertNull(parse.getConfig("legacy.example.com").getValue("StrictHostKeyChecking"));
+    assertNull(parse.getConfig("other.example.com").getValue("StrictHostKeyChecking"));
+    assertEquals("u1", parse.getConfig("other.example.com").getUser());
+  }
+
+  @Test
+  void matchBlockIsNotAppliedToPrecedingHostBlock() throws IOException {
+    OpenSSHConfig parse = OpenSSHConfig.parse("Host prod\n" + "  User deploy\n" + "\n"
+        + "Match host staging\n" + "  StrictHostKeyChecking no\n");
+    final ConfigRepository.Config config = parse.getConfig("prod");
+    assertEquals("deploy", config.getUser());
+    assertNull(config.getValue("StrictHostKeyChecking"));
   }
 
   private void assertUserEquals(OpenSSHConfig openSSHConfig, String host, String expected) {
