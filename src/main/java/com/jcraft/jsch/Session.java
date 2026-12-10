@@ -40,7 +40,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -2218,15 +2221,18 @@ public class Session {
             break;
           case SSH_MSG_REQUEST_FAILURE:
           case SSH_MSG_REQUEST_SUCCESS:
-            Thread t = grr.getThread();
-            if (t != null) {
-              grr.setReply(msgType == SSH_MSG_REQUEST_SUCCESS ? 1 : 0);
-              if (msgType == SSH_MSG_REQUEST_SUCCESS && grr.getPort() == 0) {
+            // The reply does not say which request it answers; the server answers global requests
+            // in the order it received them, so it belongs to the oldest pending request.
+            GlobalRequest globalRequest = pendingGlobalRequests.poll();
+            if (globalRequest != null) {
+              boolean granted = msgType == SSH_MSG_REQUEST_SUCCESS;
+              int allocatedPort = 0;
+              if (granted && globalRequest.wantsAllocatedPort) {
                 buf.getInt();
                 buf.getShort();
-                grr.setPort(buf.getInt());
+                allocatedPort = buf.getInt();
               }
-              t.interrupt();
+              globalRequest.complete(granted, allocatedPort);
             }
             break;
           default:
@@ -2301,6 +2307,8 @@ public class Session {
     }
 
     isConnected = false;
+
+    failPendingGlobalRequests();
 
     PortWatcher.delPort(this);
     ChannelForwardedTCPIP.delPort(this);
@@ -2761,84 +2769,125 @@ public class Session {
     }
   }
 
-  private static class GlobalRequestReply {
-    private Thread thread = null;
-    private int reply = -1;
-    private int port = 0;
+  /**
+   * A global request sent with <code>want_reply</code> set, waiting for its
+   * <code>SSH_MSG_REQUEST_SUCCESS</code> or <code>SSH_MSG_REQUEST_FAILURE</code>.
+   */
+  private static final class GlobalRequest {
+    private final CountDownLatch done = new CountDownLatch(1);
+    private final long sentNanos = System.nanoTime();
+    private final boolean wantsAllocatedPort;
+    private volatile boolean hasWaiter;
+    private volatile boolean granted;
+    private volatile int allocatedPort;
 
-    void setThread(Thread thread) {
-      this.thread = thread;
-      this.reply = -1;
+    GlobalRequest(boolean hasWaiter, boolean wantsAllocatedPort) {
+      this.hasWaiter = hasWaiter;
+      this.wantsAllocatedPort = wantsAllocatedPort;
     }
 
-    Thread getThread() {
-      return thread;
+    void complete(boolean granted, int allocatedPort) {
+      this.granted = granted;
+      this.allocatedPort = allocatedPort;
+      done.countDown();
     }
 
-    void setReply(int reply) {
-      this.reply = reply;
+    boolean await(long timeout, TimeUnit unit) throws InterruptedException {
+      return done.await(timeout, unit);
     }
 
-    int getReply() {
-      return this.reply;
-    }
-
-    int getPort() {
-      return this.port;
-    }
-
-    void setPort(int port) {
-      this.port = port;
+    /** Nobody waits for this request any more; its reply must still be consumed in order. */
+    void abandon() {
+      hasWaiter = false;
     }
   }
 
-  private GlobalRequestReply grr = new GlobalRequestReply();
+  /**
+   * Global requests that were sent with <code>want_reply</code> set and have not been answered yet,
+   * oldest first. <code>SSH_MSG_REQUEST_SUCCESS</code> and <code>SSH_MSG_REQUEST_FAILURE</code>
+   * carry no request identifier, so they can only be matched to requests by order.
+   */
+  private final ConcurrentLinkedQueue<GlobalRequest> pendingGlobalRequests =
+      new ConcurrentLinkedQueue<>();
 
-  private int _setPortForwardingR(String bind_address, int rport) throws JSchException {
-    synchronized (grr) {
-      Buffer buf = new Buffer(200); // ??
-      Packet packet = new Packet(buf);
+  /** Makes the order of {@link #pendingGlobalRequests} equal to the order on the wire. */
+  private final Object globalRequestWriteLock = new Object();
 
-      String address_to_bind = ChannelForwardedTCPIP.normalize(bind_address);
+  /**
+   * An unanswered request that nobody waits for is dropped after this long, so that a server that
+   * never answers it cannot make the queue grow without bound.
+   */
+  private static final long ABANDONED_GLOBAL_REQUEST_NANOS = TimeUnit.SECONDS.toNanos(60);
 
-      grr.setThread(Thread.currentThread());
-      grr.setPort(rport);
-
+  private void writeGlobalRequest(Packet packet, GlobalRequest request) throws Exception {
+    // The reader thread polls pendingGlobalRequests without taking this lock, so a write that
+    // blocks here (for example during key re-exchange) can never stop replies from being read.
+    synchronized (globalRequestWriteLock) {
+      long now = System.nanoTime();
+      GlobalRequest head;
+      while ((head = pendingGlobalRequests.peek()) != null && !head.hasWaiter
+          && now - head.sentNanos > ABANDONED_GLOBAL_REQUEST_NANOS) {
+        pendingGlobalRequests.remove(head);
+      }
+      pendingGlobalRequests.add(request);
       try {
-        // byte SSH_MSG_GLOBAL_REQUEST 80
-        // string "tcpip-forward"
-        // boolean want_reply
-        // string address_to_bind
-        // uint32 port number to bind
-        packet.reset();
-        buf.putByte((byte) SSH_MSG_GLOBAL_REQUEST);
-        buf.putString(Util.str2byte("tcpip-forward"));
-        buf.putByte((byte) 1);
-        buf.putString(Util.str2byte(address_to_bind));
-        buf.putInt(rport);
         write(packet);
       } catch (Exception e) {
-        grr.setThread(null);
-        throw new JSchException(e.toString(), e);
+        pendingGlobalRequests.remove(request);
+        throw e;
       }
-
-      int count = 0;
-      int reply = grr.getReply();
-      while (count < 10 && reply == -1) {
-        try {
-          Thread.sleep(1000);
-        } catch (Exception e) {
-        }
-        count++;
-        reply = grr.getReply();
-      }
-      grr.setThread(null);
-      if (reply != 1) {
-        throw new JSchException("remote port forwarding failed for listen port " + rport);
-      }
-      rport = grr.getPort();
     }
-    return rport;
+  }
+
+  private void failPendingGlobalRequests() {
+    GlobalRequest request;
+    while ((request = pendingGlobalRequests.poll()) != null) {
+      request.complete(false, 0);
+    }
+  }
+
+  private int _setPortForwardingR(String bind_address, int rport) throws JSchException {
+    Buffer buf = new Buffer(200); // ??
+    Packet packet = new Packet(buf);
+
+    String address_to_bind = ChannelForwardedTCPIP.normalize(bind_address);
+
+    GlobalRequest request = new GlobalRequest(true, rport == 0);
+
+    try {
+      // byte SSH_MSG_GLOBAL_REQUEST 80
+      // string "tcpip-forward"
+      // boolean want_reply
+      // string address_to_bind
+      // uint32 port number to bind
+      packet.reset();
+      buf.putByte((byte) SSH_MSG_GLOBAL_REQUEST);
+      buf.putString(Util.str2byte("tcpip-forward"));
+      buf.putByte((byte) 1);
+      buf.putString(Util.str2byte(address_to_bind));
+      buf.putInt(rport);
+      writeGlobalRequest(packet, request);
+    } catch (Exception e) {
+      throw new JSchException(e.toString(), e);
+    }
+
+    boolean answered;
+    try {
+      answered = request.await(10, TimeUnit.SECONDS);
+    } catch (InterruptedException e) {
+      request.abandon();
+      Thread.currentThread().interrupt();
+      throw new JSchException(
+          "interrupted while waiting for the remote port forwarding reply for listen port " + rport,
+          e);
+    }
+    if (!answered) {
+      request.abandon();
+    }
+    if (!answered || !request.granted) {
+      throw new JSchException("remote port forwarding failed for listen port " + rport);
+    }
+    return rport == 0 ? request.allocatedPort : rport;
   }
 
   /**
@@ -3296,7 +3345,7 @@ public class Session {
     buf.putByte((byte) SSH_MSG_GLOBAL_REQUEST);
     buf.putString(keepalivemsg);
     buf.putByte((byte) 1);
-    write(packet);
+    writeGlobalRequest(packet, new GlobalRequest(false, false));
   }
 
   private static final byte[] nomoresessions = Util.str2byte("no-more-sessions@openssh.com");
