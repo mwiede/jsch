@@ -83,6 +83,23 @@ class OpenSSHConfigTest {
   }
 
   @Test
+  void removeKexAlgorithmsByPattern() throws IOException {
+    OpenSSHConfig parse = OpenSSHConfig.parse("KexAlgorithms -diffie-hellman-group*");
+    ConfigRepository.Config kex = parse.getConfig("");
+    assertEquals(JSch.getConfig("kex").replaceAll(",diffie-hellman-group[^,]*", ""),
+        kex.getValue("kex"));
+  }
+
+  @Test
+  void removeMacsByPattern() throws IOException {
+    OpenSSHConfig parse = OpenSSHConfig.parse("MACs -hmac-sha1*");
+    ConfigRepository.Config config = parse.getConfig("");
+    String expected = JSch.getConfig("mac.s2c").replaceAll(",hmac-sha1[^,]*", "");
+    assertEquals(expected, config.getValue("mac.s2c"));
+    assertEquals(expected, config.getValue("mac.c2s"));
+  }
+
+  @Test
   void replaceKexAlgorithms() throws IOException {
     OpenSSHConfig parse = OpenSSHConfig.parse("KexAlgorithms diffie-hellman-group1-sha1");
     ConfigRepository.Config kex = parse.getConfig("");
