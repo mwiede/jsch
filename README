@@ -169,7 +169,7 @@ Current release has supported following properties,
   default: none
   Specifies whether to use compression for the data stream
   from jsch to sshd.
-* StrictHostKeyChecking: ask | yes | no
+* StrictHostKeyChecking: ask | yes | accept-new | no
   default: ask
   If this property is set to ``yes'', jsch will never automatically add
   host keys to the $HOME/.ssh/known_hosts file, and refuses to connect
@@ -179,7 +179,11 @@ Current release has supported following properties,
   files.  If this property is set to ``ask'', new  host keys will be
   added to the user known host files only after the user has confirmed 
   that is what they really want to do, and jsch will refuse to connect 
-  to hosts whose host key has changed.
+  to hosts whose host key has changed.  If this property is set to
+  ``accept-new'', jsch will automatically add new host keys to the user
+  known hosts files, but will refuse to connect to hosts whose host key
+  has changed.  The aliases ``true'', ``false'' and ``off'' are accepted
+  as in ssh_config; any other value is rejected.
 
 
 TODO
