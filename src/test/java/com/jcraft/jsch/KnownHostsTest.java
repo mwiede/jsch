@@ -863,6 +863,43 @@ class KnownHostsTest {
   }
 
   @Test
+  void testCheckMatchesWildcardAndNegatedHostPatterns() throws Exception {
+    KnownHosts kh = new KnownHosts(jsch);
+    kh.add(new HostKey("", "*.example.com", HostKey.SSHRSA, rsaKeyBytes, null), null);
+
+    assertEquals(KnownHosts.OK, kh.check("host.example.com", rsaKeyBytes),
+        "wildcard entry should match a subdomain");
+    assertEquals(KnownHosts.NOT_INCLUDED, kh.check("example.com", rsaKeyBytes),
+        "wildcard entry should not match the bare domain");
+    assertEquals(KnownHosts.CHANGED,
+        kh.check("host.example.com", "    ssh-rsa1234".getBytes(ISO_8859_1)),
+        "different key for a wildcard-matched host should look changed");
+
+    KnownHosts kh2 = new KnownHosts(jsch);
+    kh2.add(new HostKey("", "host?.example.com", HostKey.SSHRSA, rsaKeyBytes, null), null);
+    assertEquals(KnownHosts.OK, kh2.check("host1.example.com", rsaKeyBytes),
+        "? should match exactly one character");
+    assertEquals(KnownHosts.NOT_INCLUDED, kh2.check("host12.example.com", rsaKeyBytes),
+        "? should not match two characters");
+
+    KnownHosts kh3 = new KnownHosts(jsch);
+    kh3.add(new HostKey("", "host.example.com,*.example.com,!host.example.com", HostKey.SSHRSA,
+        rsaKeyBytes, null), null);
+    assertEquals(KnownHosts.NOT_INCLUDED, kh3.check("host.example.com", rsaKeyBytes),
+        "negated pattern should exclude the host even if another pattern matches");
+    assertEquals(KnownHosts.OK, kh3.check("other.example.com", rsaKeyBytes),
+        "non-negated subdomain should still match");
+
+    KnownHosts kh4 = new KnownHosts(jsch);
+    kh4.add(new HostKey("@revoked", "*.example.com", HostKey.SSHRSA, rsaKeyBytes, null), null);
+    assertEquals(KnownHosts.OK, kh4.check("host.example.com", rsaKeyBytes),
+        "wildcard revoked key must reach Session's marker-specific revocation check");
+    assertEquals(KnownHosts.NOT_INCLUDED,
+        kh4.check("host.example.com", "    ssh-rsa1234".getBytes(ISO_8859_1)),
+        "different key should not look changed because a wildcard key was revoked");
+  }
+
+  @Test
   void testReplacementPreservesMarkedEntries() throws Exception {
     KnownHosts kh = new KnownHosts(jsch);
     HostKey certAuthority =

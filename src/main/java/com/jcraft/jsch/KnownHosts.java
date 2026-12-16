@@ -315,6 +315,18 @@ class KnownHosts implements HostKeyRepository {
     return known_hosts;
   }
 
+  /**
+   * Matches a host against a known_hosts entry. Hashed entries can only be compared by their HMAC,
+   * while unhashed entries hold an OpenSSH pattern list, so {@code *}, {@code ?} and {@code !}
+   * negation apply to them (see {@link HostKey#isWildcardMatched(String)}).
+   */
+  private static boolean isHostMatched(HostKey hk, String host) {
+    if (hk instanceof HashedHostKey && ((HashedHostKey) hk).isHashed()) {
+      return hk.isMatched(host);
+    }
+    return hk.isWildcardMatched(host);
+  }
+
   @Override
   public int check(String host, byte[] key) {
     int result = NOT_INCLUDED;
@@ -335,7 +347,7 @@ class KnownHosts implements HostKeyRepository {
       for (int i = 0; i < pool.size(); i++) {
         HostKey _hk = pool.elementAt(i);
         String marker = _hk.getMarker();
-        if (_hk.isMatched(host) && _hk.type == hk.type
+        if (isHostMatched(_hk, host) && _hk.type == hk.type
             && ("".equals(marker) || "@revoked".equals(marker))) {
           if (Util.array_equals(_hk.key, key)) {
             return OK;
