@@ -74,6 +74,11 @@ import java.util.stream.Stream;
  * <li>CASignatureAlgorithms</li>
  * </ul>
  *
+ * <p>
+ * The conditions of a <code>Match</code> block are not evaluated, so the keywords inside one are
+ * skipped rather than applied to the enclosing <code>Host</code> block.
+ * </p>
+ *
  * @see ConfigRepository
  */
 public class OpenSSHConfig implements ConfigRepository {
@@ -121,6 +126,7 @@ public class OpenSSHConfig implements ConfigRepository {
     String host = "";
     Vector<String[]> kv = new Vector<>();
     String l = null;
+    boolean in_match = false;
 
     while ((l = br.readLine()) != null) {
       l = l.trim();
@@ -131,6 +137,11 @@ public class OpenSSHConfig implements ConfigRepository {
       for (int i = 0; i < key_value.length; i++)
         key_value[i] = key_value[i].trim();
 
+      if (key_value[0].equalsIgnoreCase("Match")) {
+        in_match = true;
+        continue;
+      }
+
       if (key_value.length <= 1)
         continue;
 
@@ -139,7 +150,8 @@ public class OpenSSHConfig implements ConfigRepository {
         hosts.addElement(host);
         host = key_value[1];
         kv = new Vector<>();
-      } else {
+        in_match = false;
+      } else if (!in_match) {
         kv.addElement(key_value);
       }
     }
