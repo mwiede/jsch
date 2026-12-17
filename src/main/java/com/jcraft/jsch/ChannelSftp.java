@@ -1139,9 +1139,9 @@ public class ChannelSftp extends ChannelSession {
 
   /**
    * Reads exactly {@code len} bytes into {@code buf} starting at {@code off}. Unlike a plain
-   * {@link InputStream#read(byte[], int, int)} loop that stops at end of stream, a stream that
-   * ends early is an error: the caller has already been promised these bytes by the SFTP reply
-   * header, so silently keeping the unread tail would deliver stale buffer content as file data.
+   * {@link InputStream#read(byte[], int, int)} loop that stops at end of stream, a stream that ends
+   * early is an error: the caller has already been promised these bytes by the SFTP reply header,
+   * so silently keeping the unread tail would deliver stale buffer content as file data.
    */
   static void readFully(InputStream in, byte[] buf, int off, int len) throws IOException {
     int read = 0;
