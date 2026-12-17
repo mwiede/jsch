@@ -171,7 +171,7 @@ public abstract class KeyPair {
     byte[] plain = getPrivateKey();
     byte[][] _iv = new byte[1][];
     byte[] encoded = encrypt(plain, _iv, passphrase);
-    if (encoded == null) {
+    if (encoded.length == 0) {
       // Encryption failed: write nothing rather than a plaintext key
       // under ENCRYPTED headers.
       Util.bzero(plain);
@@ -690,18 +690,18 @@ public abstract class KeyPair {
     if (cipher == null)
       cipher = genCipher();
     if (cipher == null)
-      return null;
+      return new byte[0];
     byte[] iv = _iv[0] = new byte[cipher.getIVSize()];
 
     if (random == null)
       random = genRandom();
     if (random == null)
-      return null;
+      return new byte[0];
     random.fill(iv, 0, iv.length);
 
     byte[] key = genKey(passphrase, iv);
-    if (key == null)
-      return null;
+    if (key.length == 0)
+      return new byte[0];
     byte[] encoded = plain;
 
     // PKCS#5Padding
@@ -726,7 +726,7 @@ public abstract class KeyPair {
       }
       Util.bzero(key);
       Util.bzero(encoded);
-      return null;
+      return new byte[0];
     }
     Util.bzero(key);
     return encoded;
@@ -738,7 +738,7 @@ public abstract class KeyPair {
 
     try {
       byte[] key = genKey(passphrase, iv);
-      if (key == null)
+      if (key.length == 0)
         return null;
       cipher.init(Cipher.DECRYPT_MODE, key, iv);
       Util.bzero(key);
@@ -881,11 +881,11 @@ public abstract class KeyPair {
     if (cipher == null)
       cipher = genCipher();
     if (cipher == null)
-      return null;
+      return new byte[0];
     if (hash == null)
       hash = genHash();
     if (hash == null)
-      return null;
+      return new byte[0];
 
     byte[] key = new byte[cipher.getBlockSize()];
     int hsize = hash.getBlockSize();
@@ -947,7 +947,7 @@ public abstract class KeyPair {
       }
       Util.bzero(key);
       Util.bzero(hn);
-      return null;
+      return new byte[0];
     }
     Util.bzero(hn);
     return key;
