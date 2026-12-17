@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.net.URISyntaxException;
 import java.nio.file.FileSystems;
@@ -198,6 +199,49 @@ class KeyPairTest {
       kpair.writePrivateKey(tmpDir.resolve("my-private-key-encrypted").toString(),
           "my-password".getBytes(UTF_8));
     });
+  }
+
+  /** Cipher whose init always fails, as a rejecting JCE provider would. */
+  public static class FailingCipher implements Cipher {
+    @Override
+    public int getIVSize() {
+      return 8;
+    }
+
+    @Override
+    public int getBlockSize() {
+      return 24;
+    }
+
+    @Override
+    public void init(int mode, byte[] key, byte[] iv) throws Exception {
+      throw new Exception("cipher unavailable");
+    }
+
+    @Override
+    public void update(byte[] foo, int s1, int len, byte[] bar, int s2) throws Exception {
+      throw new Exception("cipher unavailable");
+    }
+
+    @Override
+    public boolean isCBC() {
+      return true;
+    }
+  }
+
+  @Test
+  void writePrivateKeyWithPassphraseWritesNothingWhenEncryptionFails() throws Exception {
+    KeyPair kpair = KeyPair.genKeyPair(new JSch(), KeyPair.RSA, 1024);
+    String original = JSch.getConfig("3des-cbc");
+    JSch.setConfig("3des-cbc", FailingCipher.class.getName());
+    try {
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      kpair.writePrivateKey(out, "my-password".getBytes(UTF_8));
+      // Must not emit the plaintext key under ENCRYPTED headers.
+      assertEquals(0, out.size());
+    } finally {
+      JSch.setConfig("3des-cbc", original);
+    }
   }
 
   @Test
