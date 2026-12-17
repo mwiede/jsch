@@ -252,8 +252,9 @@ public class OpenSshCertificateHostKeyVerifierTest {
     jsch.setKnownHosts(new ByteArrayInputStream(knownHosts.getBytes(StandardCharsets.UTF_8)));
 
     OpenSshCertificate certificate = parseCertificate(certificatePath);
-    assertEquals(HostKeyRepository.OK,
-        jsch.getHostKeyRepository().check("localhost", certificate.getCertificatePublicKey()));
+    assertEquals(HostKeyRepository.CHANGED,
+        jsch.getHostKeyRepository().check("localhost", certificate.getCertificatePublicKey()),
+        "revoked certificate key must not be reported as trusted");
 
     Session session = jsch.getSession("user", "localhost");
     assertThrows(JSchRevokedHostKeyException.class,
