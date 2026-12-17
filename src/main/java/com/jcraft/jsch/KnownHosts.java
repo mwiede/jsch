@@ -331,6 +331,7 @@ class KnownHosts implements HostKeyRepository {
       return result;
     }
 
+    boolean ok = false;
     synchronized (pool) {
       for (int i = 0; i < pool.size(); i++) {
         HostKey _hk = pool.elementAt(i);
@@ -338,13 +339,20 @@ class KnownHosts implements HostKeyRepository {
         if (_hk.isMatched(host) && _hk.type == hk.type
             && ("".equals(marker) || "@revoked".equals(marker))) {
           if (Util.array_equals(_hk.key, key)) {
-            return OK;
-          }
-          if ("".equals(marker)) {
+            if ("@revoked".equals(marker)) {
+              // A revoked key must never be reported as trusted, and it wins over a
+              // plain entry for the same key regardless of their order in the file.
+              return CHANGED;
+            }
+            ok = true;
+          } else if ("".equals(marker)) {
             result = CHANGED;
           }
         }
       }
+    }
+    if (ok) {
+      return OK;
     }
 
     if (result == NOT_INCLUDED && host.startsWith("[") && host.indexOf("]:") > 1) {
