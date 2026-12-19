@@ -110,14 +110,16 @@ public abstract class KeyExchange {
   protected static String[] guess(Session session, byte[] I_S, byte[] I_C) throws Exception {
     String[] guess = new String[PROPOSAL_MAX];
     Buffer sb = new Buffer(I_S);
+    sb.index = I_S.length;
     sb.setOffSet(17);
     Buffer cb = new Buffer(I_C);
+    cb.index = I_C.length;
     cb.setOffSet(17);
 
     if (session.getLogger().isEnabled(Logger.INFO)) {
       for (int i = 0; i < PROPOSAL_MAX; i++) {
-        session.getLogger().log(Logger.INFO,
-            "server proposal: " + PROPOSAL_NAMES[i] + ": " + Util.byte2str(sb.getString()));
+        session.getLogger().log(Logger.INFO, "server proposal: " + PROPOSAL_NAMES[i] + ": "
+            + Util.byte2str(sb.getString("Packet corrupt")));
       }
       for (int i = 0; i < PROPOSAL_MAX; i++) {
         session.getLogger().log(Logger.INFO,
@@ -128,7 +130,7 @@ public abstract class KeyExchange {
     }
 
     for (int i = 0; i < PROPOSAL_MAX; i++) {
-      byte[] sp = sb.getString(); // server proposal
+      byte[] sp = sb.getString("Packet corrupt"); // server proposal
       byte[] cp = cb.getString(); // client proposal
       int j = 0;
       int k = 0;
