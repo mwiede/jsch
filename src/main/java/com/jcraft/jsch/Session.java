@@ -593,7 +593,11 @@ public class Session {
       buf.getByte(); // j is the size of deflated packet.
       I_S = new byte[buf.index - 5];
     } else {
-      I_S = new byte[j - 1 - buf.getByte()];
+      int pad = buf.getByte();
+      if (j < 6 || pad < 4 || pad > j - 2) {
+        throw new JSchException("Packet corrupt");
+      }
+      I_S = new byte[j - 1 - pad];
     }
     System.arraycopy(buf.buffer, buf.s, I_S, 0, I_S.length);
 
@@ -653,10 +657,11 @@ public class Session {
     return kex;
   }
 
-  boolean checkServerStrictKex() {
+  boolean checkServerStrictKex() throws JSchException {
     Buffer sb = new Buffer(I_S);
+    sb.index = I_S.length;
     sb.setOffSet(17);
-    byte[] sp = sb.getString(); // server proposal
+    byte[] sp = sb.getString("Packet corrupt"); // server proposal
 
     int l = 0;
     int m = 0;
@@ -677,10 +682,11 @@ public class Session {
     return false;
   }
 
-  boolean checkServerExtInfo() {
+  boolean checkServerExtInfo() throws JSchException {
     Buffer sb = new Buffer(I_S);
+    sb.index = I_S.length;
     sb.setOffSet(17);
-    byte[] sp = sb.getString(); // server proposal
+    byte[] sp = sb.getString("Packet corrupt"); // server proposal
 
     int l = 0;
     int m = 0;

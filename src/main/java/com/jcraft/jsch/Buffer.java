@@ -210,6 +210,19 @@ public class Buffer {
     return foo;
   }
 
+  byte[] getString(String msg) throws JSchException {
+    if (getLength() < 4 || buffer.length - s < 4) {
+      throw new JSchException(msg);
+    }
+    int i = getInt();
+    if (i < 0 || i > getLength() || i > buffer.length - s) {
+      throw new JSchException(msg);
+    }
+    byte[] foo = new byte[i];
+    getByte(foo, 0, i);
+    return foo;
+  }
+
   public byte[] getString() {
     int i = getInt(); // uint32
     if (i < 0 || // bigger than 0x7fffffff

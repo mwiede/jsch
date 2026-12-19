@@ -125,10 +125,10 @@ abstract class DHGN extends KeyExchange {
           return false;
         }
 
-        K_S = _buf.getString();
+        K_S = _buf.getString("Packet corrupt");
 
         byte[] f = _buf.getMPInt();
-        byte[] sig_of_H = _buf.getString();
+        byte[] sig_of_H = _buf.getString("Packet corrupt");
 
         dh.setF(f);
 
