@@ -3,9 +3,9 @@ package com.jcraft.jsch;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jcraft.jsch.annotations.SuppressForbiddenApi;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import com.jcraft.jsch.annotations.SuppressForbiddenApi;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
