@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import com.jcraft.jsch.annotations.SuppressForbiddenApi;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,6 +75,7 @@ class MalformedKexPacketTest {
 
   @Test
   @DisplayName("receive_kexinit rejects invalid padding before allocating I_S")
+  @SuppressForbiddenApi("jdk-reflection")
   void receiveKexinitRejectsInvalidPadding() throws Exception {
     Session s = newSession();
     byte[] packet = new byte[4 + 8];
