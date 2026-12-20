@@ -86,7 +86,8 @@ class MalformedKexPacketTest {
     buf.index = packet.length;
     Method m = Session.class.getDeclaredMethod("receive_kexinit", Buffer.class);
     m.setAccessible(true);
-    InvocationTargetException ex = assertThrows(InvocationTargetException.class, () -> m.invoke(s, buf));
+    InvocationTargetException ex =
+        assertThrows(InvocationTargetException.class, () -> m.invoke(s, buf));
     assertTrue(ex.getCause() instanceof JSchException,
         "expected JSchException but got " + ex.getCause());
   }
