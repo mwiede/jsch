@@ -1007,7 +1007,11 @@ public class Session {
               "Invalid certificate '" + certificate.getId() + "': missing public key");
         }
         String key_type = kex.getKeyType();
-        String key_footprint = kex.getFingerPrint();
+
+        // explicitly pass the public key extracted from the certificate (K_S)
+        // rather than let kex.getFingerPrint extract the wrong key
+        String key_footprint = kex.getFingerPrint(K_S);
+
         String keyAlgorithmName = kex.getKeyAlgorithName();
         doCheckHostKey(chost, key_type, key_footprint, keyAlgorithmName, K_S);
         return;
