@@ -93,7 +93,7 @@
   </fileSets>
   <files>
     <file>
-      <source>${project.basedir}/.flattened-pom.xml</source>
+      <source>${project.build.directory}/.flattened-pom.xml</source>
       <outputDirectory>META-INF/maven/${project.groupId}/${project.artifactId}</outputDirectory>
       <destName>pom.xml</destName>
     </file>
