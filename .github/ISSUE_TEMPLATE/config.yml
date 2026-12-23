@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: FAQ (disabled legacy algorithms, ssh-rsa, ...)
+    url: https://github.com/mwiede/jsch#faq
+    about: Connection fails with "Algorithm negotiation fail" or "Auth fail"? Check the FAQ first.
+  - name: Configuration and logging how-to
+    url: https://github.com/mwiede/jsch/wiki
+    about: Wiki pages Jsch-Configuration and Jsch-Logging

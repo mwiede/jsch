@@ -46,6 +46,17 @@ public abstract class Channel {
 
   private static final AtomicInteger index = new AtomicInteger();
 
+  // sanity cap for setLocalPacketSize: lmpsize is both used to allocate a Buffer of that size
+  // (e.g. ChannelSftp.start()) and advertised to the server as the max size of a single
+  // CHANNEL_DATA payload it may send us. That payload is wrapped in an SSH packet together with
+  // ~9 bytes of channel-data framing plus padding, so it must stay comfortably under
+  // Session.PACKET_MAX_SIZE (RFC 4253 6.1 Maximum Packet Length) or the resulting packet gets
+  // discarded by the transport layer, killing the connection.
+  private static final int MAX_LOCAL_PACKET_SIZE = Session.PACKET_MAX_SIZE - 4096;
+
+  // cap for the remote maximum packet size announced by the server, see setRemotePacketSize
+  private static final int MAX_REMOTE_PACKET_SIZE = Session.PACKET_MAX_SIZE - 4096;
+
   int id;
   volatile int recipient = -1;
   protected byte[] type = Util.str2byte("foo");
@@ -383,7 +394,7 @@ public abstract class Channel {
         byte[] tmp = new byte[foo];
         if (out < in) {
           System.arraycopy(buffer, 0, tmp, 0, buffer.length);
-        } else if (in < out) {
+        } else if (in <= out) {
           if (in == -1) {
           } else {
             System.arraycopy(buffer, 0, tmp, 0, in);
@@ -391,9 +402,6 @@ public abstract class Channel {
                 (buffer.length - out));
             out = tmp.length - (buffer.length - out);
           }
-        } else if (in == out) {
-          System.arraycopy(buffer, 0, tmp, 0, buffer.length);
-          in = buffer.length;
         }
         buffer = tmp;
       } else if (buffer.length == size && size > BUFFER_SIZE) {
@@ -406,16 +414,66 @@ public abstract class Channel {
     }
   }
 
-  void setLocalWindowSizeMax(int foo) {
-    this.lwsize_max = foo;
+  /**
+   * Sets the maximum local window size.
+   *
+   * <p>
+   * Both the maximum local window size and the initial local window size are set to the specified
+   * {@code size}.
+   * </p>
+   *
+   * @param size the maximum local window size in bytes
+   * @throws JSchException if the channel is already connected or if {@code size} is not positive
+   */
+  public void setLocalWindowSizeMax(int size) throws JSchException {
+    if (isConnected()) {
+      throw new JSchException("local window size max cannot be changed after channel is connected");
+    }
+    if (size <= 0) {
+      throw new JSchException("local window size max must be positive: " + size);
+    }
+    this.lwsize_max = size;
+    this.lwsize = size;
+  }
+
+  /**
+   * Gets the maximum local window size.
+   *
+   * @return the maximum local window size in bytes
+   */
+  public int getLocalWindowSizeMax() {
+    return this.lwsize_max;
   }
 
   void setLocalWindowSize(int foo) {
     this.lwsize = foo;
   }
 
-  void setLocalPacketSize(int foo) {
-    this.lmpsize = foo;
+  /**
+   * Sets the maximum local packet size.
+   *
+   * @param size the maximum local packet size in bytes
+   * @throws JSchException if the channel is already connected, if {@code size} is not positive, or
+   *         if {@code size} exceeds the maximum allowed packet size
+   */
+  public void setLocalPacketSize(int size) throws JSchException {
+    if (isConnected()) {
+      throw new JSchException("local packet size cannot be changed after channel is connected");
+    }
+    if (size <= 0 || size > MAX_LOCAL_PACKET_SIZE) {
+      throw new JSchException("local packet size must be positive and not exceed "
+          + MAX_LOCAL_PACKET_SIZE + ": " + size);
+    }
+    this.lmpsize = size;
+  }
+
+  /**
+   * Gets the maximum local packet size.
+   *
+   * @return the maximum local packet size in bytes
+   */
+  public int getLocalPacketSize() {
+    return this.lmpsize;
   }
 
   synchronized void setRemoteWindowSize(long foo) {
@@ -429,7 +487,10 @@ public abstract class Channel {
   }
 
   void setRemotePacketSize(int foo) {
-    this.rmpsize = foo;
+    // The remote maximum packet size is attacker-controlled and is used to allocate Buffers.
+    // It is only an upper bound for what we may send, so capping it is always protocol-compliant.
+    // Negative values are unsigned values above Integer.MAX_VALUE.
+    this.rmpsize = (foo < 0 || foo > MAX_REMOTE_PACKET_SIZE) ? MAX_REMOTE_PACKET_SIZE : foo;
   }
 
   abstract void run();

@@ -1,0 +1,138 @@
+name: Bug report
+description: Report a problem with this fork of JSch
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. The more of the details below you provide, the faster it can be analyzed.
+
+        Before you continue, please check:
+        * Many connection problems are caused by the server only offering algorithms that are disabled by default in this fork (e.g. `ssh-rsa`, `ssh-dss`, `diffie-hellman-group1-sha1`). See the [FAQ in the README](https://github.com/mwiede/jsch#faq) and the wiki page [Jsch-Configuration](https://github.com/mwiede/jsch/wiki/Jsch-Configuration).
+        * Is this a usage question rather than a bug? Please ask on Stack Overflow instead.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-checks
+      options:
+        - label: I am using `com.github.mwiede:jsch` and the original `com.jcraft:jsch` is **not** on the classpath (check with `mvn dependency:tree` / `gradle dependencies`, also transitive dependencies).
+          required: true
+        - label: I tried the latest released version of this fork.
+          required: false
+  - type: input
+    id: jsch-version
+    attributes:
+      label: JSch version
+      description: Exact version, e.g. `2.28.9`. Also tell us the last version that worked (e.g. original `0.1.55`), if this is a regression. Mention if you build JSch yourself, repackage it into a fat jar or use Android.
+    validations:
+      required: true
+  - type: input
+    id: java-version
+    attributes:
+      label: Java version and vendor
+      description: Output of `java -version`. Mention if Bouncy Castle (with version) or another JCE provider is used, or if the app runs as a Java module.
+      placeholder: "OpenJDK 21.0.2 (Temurin)"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11, Ubuntu 24.04, macOS 15, ..."
+    validations:
+      required: false
+  - type: input
+    id: server
+    attributes:
+      label: SSH server
+      description: Server software and version (e.g. the server banner `SSH-2.0-OpenSSH_9.6`), also if it is a device (router, appliance, SFTP service).
+      placeholder: "OpenSSH 9.6, Dropbear, Cisco IOS, ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: ai-usage
+    attributes:
+      label: Was an LLM / AI tool used to find this issue or to write this report or fix?
+      options:
+        - "No"
+        - "Yes, to find the issue"
+        - "Yes, to write the report"
+        - "Yes, to write a proposed fix"
+        - "Yes, several of the above"
+    validations:
+      required: true
+  - type: input
+    id: ai-tools
+    attributes:
+      label: Which LLM(s) / tools, if any?
+      description: Model names and tools (e.g. fuzzing agent, static analysis, chat assistant). Please also state how you verified the finding yourself, e.g. with a reproducer against a real server.
+    validations:
+      required: false
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Always
+        - Intermittently
+        - Only with several parallel sessions / channels / threads
+        - Unknown
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Connection setup
+      description: |
+        Authentication method (password, public key, keyboard-interactive, ssh-agent), whether you set a `UserInfo`, a `Proxy`/`SocketFactory` or a jump host, and whether sessions are shared between threads (one `Session` with many channels vs. one `Session` per thread).
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened and what did you expect?
+      description: Which feature is affected (authentication, key exchange, SFTP, SCP, exec/shell channel, port forwarding, proxy, known_hosts, ...)?
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Code to reproduce
+      description: Minimal code snippet, including how you create the `Session` (all `setConfig` calls, `JSch.setConfig`, system properties, `ConfigRepository`/`OpenSSHConfig`, identity/key loading). A failing unit test is ideal.
+      render: java
+    validations:
+      required: true
+  - type: textarea
+    id: key
+    attributes:
+      label: Key type and format (if keys are involved)
+      description: |
+        Key algorithm and size, how it was generated, the first line of the private key file (e.g. `-----BEGIN OPENSSH PRIVATE KEY-----`, `-----BEGIN RSA PRIVATE KEY-----`, PuTTY `.ppk`), encrypted or not, line endings (`\n` or `\r\n`), and whether the matching public key is installed in `authorized_keys` of the target user. If you use an ssh-agent: is it running and does `ssh-add -l` list the key? **Never post the key itself.**
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: JSch log output
+      description: |
+        Please enable the JSch logger at DEBUG level and paste the complete output from the start of the connection, in particular the `kex: server: ...` / `kex: client: ...` lines. See the wiki page [Jsch-Logging](https://github.com/mwiede/jsch/wiki/Jsch-Logging).
+        Remove passwords and other secrets.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: stacktrace
+    attributes:
+      label: Full stack trace
+      description: The complete exception including all `Caused by` sections. For hangs, please attach a thread dump (`jstack <pid>`) taken while it is stuck.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Comparison with OpenSSH
+      description: Does the same connection work with the `ssh`/`sftp` command line client? Please paste the output of `ssh -vvv user@host` (without secrets) and the relevant part of your `ssh_config`. If you have access to the server, also the server log or the output of `sshd -T`. For connections closed right after `KEXINIT` (firewall/IPS on the path?) a packet capture helps.
+      render: text
+    validations:
+      required: false
