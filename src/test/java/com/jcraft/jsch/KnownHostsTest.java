@@ -289,6 +289,38 @@ class KnownHostsTest {
   }
 
   @Test
+  void testCheckRevokedHostKeyIsNotTrusted() throws Exception {
+    byte[] key = Util.fromBase64(Util.str2byte(rsaKey), 0, rsaKey.length());
+    String plainLine = "example.com ssh-rsa " + rsaKey;
+    String revokedLine = "@revoked example.com ssh-rsa " + rsaKey;
+
+    KnownHosts kh = new KnownHosts(jsch);
+    kh.setKnownHosts(new ByteArrayInputStream(revokedLine.getBytes(UTF_8)));
+    assertEquals(HostKeyRepository.CHANGED, kh.check("example.com", key),
+        "revoked key must not be trusted");
+
+    kh = new KnownHosts(jsch);
+    kh.setKnownHosts(new ByteArrayInputStream((plainLine + "\n" + revokedLine).getBytes(UTF_8)));
+    assertEquals(HostKeyRepository.CHANGED, kh.check("example.com", key),
+        "revoked entry wins over an earlier plain entry");
+
+    kh = new KnownHosts(jsch);
+    kh.setKnownHosts(new ByteArrayInputStream((revokedLine + "\n" + plainLine).getBytes(UTF_8)));
+    assertEquals(HostKeyRepository.CHANGED, kh.check("example.com", key),
+        "revoked entry wins over a later plain entry");
+
+    kh = new KnownHosts(jsch);
+    kh.setKnownHosts(new ByteArrayInputStream(plainLine.getBytes(UTF_8)));
+    assertEquals(HostKeyRepository.OK, kh.check("example.com", key), "plain entry still trusted");
+
+    kh = new KnownHosts(jsch);
+    kh.setKnownHosts(
+        new ByteArrayInputStream(("@revoked other.example.com ssh-rsa " + rsaKey).getBytes(UTF_8)));
+    assertEquals(HostKeyRepository.NOT_INCLUDED, kh.check("example.com", key),
+        "revoked entry for another host does not affect this host");
+  }
+
+  @Test
   void testSetKnownHostsPreservesInvalidRevokedCertificates() throws Exception {
     String certificateLine = new String(
         Util.fromFile("src/test/resources/certificates/host/ssh_host_ed25519_key-cert.pub"), UTF_8)
@@ -855,8 +887,8 @@ class KnownHostsTest {
     KnownHosts kh = new KnownHosts(jsch);
     kh.add(new HostKey("@revoked", "host.example.com", HostKey.SSHRSA, rsaKeyBytes, null), null);
 
-    assertEquals(KnownHosts.OK, kh.check("host.example.com", rsaKeyBytes),
-        "matching revoked key must reach Session's marker-specific revocation check");
+    assertEquals(KnownHosts.CHANGED, kh.check("host.example.com", rsaKeyBytes),
+        "matching revoked key must not be reported as trusted");
     assertEquals(KnownHosts.NOT_INCLUDED,
         kh.check("host.example.com", "    ssh-rsa1234".getBytes(ISO_8859_1)),
         "different key should not look changed because an old key was revoked");
