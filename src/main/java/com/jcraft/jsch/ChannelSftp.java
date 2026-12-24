@@ -1137,6 +1137,23 @@ public class ChannelSftp extends ChannelSession {
     }
   }
 
+  /**
+   * Reads exactly {@code len} bytes into {@code buf} starting at {@code off}. Unlike a plain
+   * {@link InputStream#read(byte[], int, int)} loop that stops at end of stream, a stream that ends
+   * early is an error: the caller has already been promised these bytes by the SFTP reply header,
+   * so silently keeping the unread tail would deliver stale buffer content as file data.
+   */
+  static void readFully(InputStream in, byte[] buf, int off, int len) throws IOException {
+    int read = 0;
+    while (read < len) {
+      int j = in.read(buf, off + read, len - read);
+      if (j <= 0) {
+        throw new IOException("inputstream is closed");
+      }
+      read += j;
+    }
+  }
+
   private class RequestQueue {
     class OutOfOrderException extends Exception {
       private static final long serialVersionUID = -1L;
@@ -1456,16 +1473,7 @@ public class ChannelSftp extends ChannelSession {
               if (rest_byte.length < foo) {
                 rest_byte = new byte[foo];
               }
-              int _s = 0;
-              int _len = foo;
-              int j;
-              while (_len > 0) {
-                j = io_in.read(rest_byte, _s, _len);
-                if (j <= 0)
-                  break;
-                _s += j;
-                _len -= j;
-              }
+              readFully(io_in, rest_byte, 0, foo);
             }
 
             if (optional_data > 0) {
