@@ -77,13 +77,19 @@ class JSchTest {
     assertTrue(map.containsKey("diffie-hellman-group14-sha256"));
     assertTrue(map.containsKey("HashKnownHosts"));
 
-    // add new key
-    JSch.setConfig("mySpecialKey", "mySpecialValue");
+    try {
+      // add new key
+      JSch.setConfig("mySpecialKey", "mySpecialValue");
 
-    // add 1 new key
-    map = JSch.getConfig();
-    int after = map.size();
-    assertEquals(before + 1, after);
+      // add 1 new key
+      map = JSch.getConfig();
+      int after = map.size();
+      assertEquals(before + 1, after);
+    } finally {
+      // JSch.config is static: remove the key so a later run in the same JVM starts from the same
+      // state
+      JSch.config.remove("mySpecialKey");
+    }
   }
 
   static final class TestLogger implements Logger {
