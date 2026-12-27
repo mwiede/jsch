@@ -1826,8 +1826,13 @@ public class Session {
             len = length;
           }
           if (len != length) {
-            s = packet.shift((int) len, (c2scipher != null ? c2scipher_size : 8),
-                (c2smac != null ? c2smac.getBlockSize() : 0));
+            int mac_length = 0;
+            if (c2scipher != null && (c2scipher.isChaCha20() || c2scipher.isAEAD())) {
+              mac_length = c2scipher.getTagSize();
+            } else if (c2smac != null) {
+              mac_length = c2smac.getBlockSize();
+            }
+            s = packet.shift((int) len, (c2scipher != null ? c2scipher_size : 8), mac_length);
           }
           command = packet.buffer.getCommand();
           recipient = c.getRecipient();
