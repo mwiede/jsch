@@ -29,6 +29,23 @@ package com.jcraft.jsch;
 public interface GSSContext {
   public void create(String user, String host) throws JSchException;
 
+  /**
+   * Creates the context, stating whether the client's credentials should be delegated to the
+   * server.
+   *
+   * <p>
+   * An implementation that does not override this method ignores {@code delegateCredentials} and
+   * behaves like {@link #create(String, String)}.
+   *
+   * @param user the user name
+   * @param host the host name of the server
+   * @param delegateCredentials whether to request credential delegation
+   * @throws JSchException if the context cannot be created
+   */
+  default void create(String user, String host, boolean delegateCredentials) throws JSchException {
+    create(user, host);
+  }
+
   public boolean isEstablished();
 
   public byte[] init(byte[] token, int s, int l) throws JSchException;

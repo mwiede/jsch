@@ -269,6 +269,7 @@ public class JSch {
 
     config.put("MaxAuthTries", Util.getSystemProperty("jsch.max_auth_tries", "6"));
     config.put("ClearAllForwardings", "no");
+    config.put("GSSAPIDelegateCredentials", "no");
     /*
      * host_certificate_to_key_fallback: Controls behavior when host certificate validation fails. -
      * "yes" (default): Fall back to standard public key verification using the certificate's

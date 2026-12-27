@@ -120,7 +120,8 @@ class UserAuthGSSAPIWithMIC extends UserAuth {
     }
 
     try {
-      context.create(username, session.host);
+      context.create(username, session.host,
+          "yes".equals(session.getConfig("GSSAPIDelegateCredentials")));
     } catch (JSchException e) {
       return false;
     }
