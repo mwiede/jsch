@@ -1827,7 +1827,9 @@ public class Session {
           }
           if (len != length) {
             s = packet.shift((int) len, (c2scipher != null ? c2scipher_size : 8),
-                (c2smac != null ? c2smac.getBlockSize() : 0));
+                (c2scipher != null && (c2scipher.isChaCha20() || c2scipher.isAEAD())
+                    ? c2scipher.getTagSize()
+                    : (c2smac != null ? c2smac.getBlockSize() : 0)));
           }
           command = packet.buffer.getCommand();
           recipient = c.getRecipient();

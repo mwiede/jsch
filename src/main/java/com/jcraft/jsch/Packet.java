@@ -82,7 +82,8 @@ class Packet {
       pad += bsize;
     s += pad;
     s += mac;
-    s += 32; // margin for deflater; deflater may inflate data
+    // margin for deflater; deflater may inflate data, and the growth increases with the length
+    s += 32 + (len >> 11);
 
     /**/
     if (buffer.buffer.length < s + buffer.index - 5 - 9 - len) {
