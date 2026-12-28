@@ -161,12 +161,14 @@ public class ProxySOCKS5 implements Proxy {
            */
           index = 0;
           buf[index++] = 1;
-          buf[index++] = (byte) (user.length());
-          System.arraycopy(Util.str2byte(user), 0, buf, index, user.length());
-          index += user.length();
-          buf[index++] = (byte) (passwd.length());
-          System.arraycopy(Util.str2byte(passwd), 0, buf, index, passwd.length());
-          index += passwd.length();
+          byte[] userb = Util.str2byte(user);
+          byte[] passwdb = Util.str2byte(passwd);
+          buf[index++] = (byte) (userb.length);
+          System.arraycopy(userb, 0, buf, index, userb.length);
+          index += userb.length;
+          buf[index++] = (byte) (passwdb.length);
+          System.arraycopy(passwdb, 0, buf, index, passwdb.length);
+          index += passwdb.length;
 
           out.write(buf, 0, index);
 
