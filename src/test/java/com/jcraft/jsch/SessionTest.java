@@ -85,7 +85,7 @@ class SessionTest {
           "static logger expected after setting session logger");
     } finally {
       JSch.setLogger(orgLogger);
-      // jsch is a static field shared by all tests in this class: drop the instance logger set above
+      // jsch is static and shared by the tests in this class: drop the instance logger set above
       jsch.setInstanceLogger(null);
     }
   }
