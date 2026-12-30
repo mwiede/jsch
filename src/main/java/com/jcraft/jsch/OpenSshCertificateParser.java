@@ -172,6 +172,15 @@ class OpenSshCertificateParser {
         byte[] ed448_pub_array = new byte[ed448Len];
         buffer.getByte(ed448_pub_array);
         return new KeyPairEd448(instLogger, ed448_pub_array, null);
+      case OpenSshCertificateKeyTypes.SSH_MLDSA44_ED25519_CERT:
+        int mldsaLen = buffer.getInt();
+        if (mldsaLen != KeyPairGenMlDsa44Ed25519.COMPOSITE_PUBLIC_KEY_BYTES) {
+          throw new JSchException("Invalid ML-DSA-44 + Ed25519 public key length: expected "
+              + KeyPairGenMlDsa44Ed25519.COMPOSITE_PUBLIC_KEY_BYTES + ", got " + mldsaLen);
+        }
+        byte[] mldsa_pub_array = new byte[mldsaLen];
+        buffer.getByte(mldsa_pub_array);
+        return new KeyPairMLDSA44Ed25519(instLogger, mldsa_pub_array, null);
       default:
         throw new JSchException("Unsupported Algorithm for Certificate public key: " + keyType);
     }

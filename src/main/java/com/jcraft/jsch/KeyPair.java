@@ -58,6 +58,7 @@ public abstract class KeyPair {
   public static final int UNKNOWN = 4;
   public static final int ED25519 = 5;
   public static final int ED448 = 6;
+  public static final int MLDSA44_ED25519 = 7;
 
   static final int VENDOR_OPENSSH = 0;
   static final int VENDOR_FSECURE = 1;
@@ -98,6 +99,8 @@ public abstract class KeyPair {
       kpair = new KeyPairEd25519(jsch.instLogger);
     } else if (type == ED448) {
       kpair = new KeyPairEd448(jsch.instLogger);
+    } else if (type == MLDSA44_ED25519) {
+      kpair = new KeyPairMLDSA44Ed25519(jsch.instLogger);
     }
     if (kpair != null) {
       kpair.generate(key_size);
@@ -1379,6 +1382,8 @@ public abstract class KeyPair {
                   type = ED25519;
                 } else if (buf[4] == 'e' && buf[6] == '4') {
                   type = ED448;
+                } else if (buf[4] == 'm' && buf[9] == '4' && buf[10] == '4') {
+                  type = MLDSA44_ED25519;
                 }
               }
               i = 0;
@@ -1463,6 +1468,8 @@ public abstract class KeyPair {
         kpair = new KeyPairEd25519(instLogger, pubkey, null);
       } else if (type == ED448) {
         kpair = new KeyPairEd448(instLogger, pubkey, null);
+      } else if (type == MLDSA44_ED25519) {
+        kpair = new KeyPairMLDSA44Ed25519(instLogger, pubkey, null);
       } else if (vendor == VENDOR_PKCS8) {
         kpair = new KeyPairPKCS8(instLogger);
       }
@@ -1813,6 +1820,14 @@ public abstract class KeyPair {
       _buf.getByte(s_array);
 
       return new KeyPairECDSA(instLogger, name, r_array, s_array, null);
+    } else if (typ.equals("ssh-mldsa44-ed25519")) {
+      int keyLength = _buf.getInt();
+      if (keyLength != KeyPairGenMlDsa44Ed25519.COMPOSITE_PUBLIC_KEY_BYTES) {
+        throw new JSchException("Invalid ML-DSA-44 + Ed25519 public key length: " + keyLength);
+      }
+      byte[] pub_array = new byte[keyLength];
+      _buf.getByte(pub_array);
+      return new KeyPairMLDSA44Ed25519(instLogger, pub_array, null);
     } else if (typ.equals("ssh-ed25519") || typ.equals("ssh-ed448")) {
       byte[] pub_array = new byte[_buf.getInt()];
       _buf.getByte(pub_array);

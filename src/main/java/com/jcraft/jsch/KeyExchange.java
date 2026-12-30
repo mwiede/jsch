@@ -577,7 +577,8 @@ public abstract class KeyExchange {
       if (session.getLogger().isEnabled(Logger.INFO)) {
         session.getLogger().log(Logger.INFO, "ssh_ecdsa_verify: " + alg + " signature " + result);
       }
-    } else if (alg.equals("ssh-ed25519") || alg.equals("ssh-ed448")) {
+    } else if (alg.equals("ssh-ed25519") || alg.equals("ssh-ed448")
+        || alg.equals("ssh-mldsa44-ed25519")) {
       byte[] tmp;
 
       // RFC 8709,

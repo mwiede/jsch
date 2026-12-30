@@ -63,6 +63,12 @@ final class OpenSshCertificateKeyTypes {
   static final String SSH_ED448_CERT_V01 = "ssh-ed448-cert-v01@openssh.com";
 
   /**
+   * ML-DSA-44 + Ed25519 composite certificate key type. OpenSSH names this one without the
+   * {@code -v01@openssh.com} suffix.
+   */
+  static final String SSH_MLDSA44_ED25519_CERT = "ssh-mldsa44-ed25519-cert";
+
+  /**
    * Suffix used for all OpenSSH certificate key types.
    */
   static final String CERT_SUFFIX = "-cert-v01@openssh.com";
@@ -95,6 +101,7 @@ final class OpenSshCertificateKeyTypes {
       case ECDSA_SHA2_NISTP521_CERT_V01:
       case SSH_ED25519_CERT_V01:
       case SSH_ED448_CERT_V01:
+      case SSH_MLDSA44_ED25519_CERT:
         return true;
       default:
         return false;
@@ -117,6 +124,9 @@ final class OpenSshCertificateKeyTypes {
     }
     if (certificateKeyType.endsWith(CERT_SUFFIX)) {
       return certificateKeyType.substring(0, certificateKeyType.length() - CERT_SUFFIX.length());
+    }
+    if (certificateKeyType.equals(SSH_MLDSA44_ED25519_CERT)) {
+      return "ssh-mldsa44-ed25519";
     }
     return certificateKeyType;
   }
@@ -154,6 +164,8 @@ final class OpenSshCertificateKeyTypes {
         return SSH_ED25519_CERT_V01;
       case "ssh-ed448":
         return SSH_ED448_CERT_V01;
+      case "ssh-mldsa44-ed25519":
+        return SSH_MLDSA44_ED25519_CERT;
       default:
         return null;
     }
