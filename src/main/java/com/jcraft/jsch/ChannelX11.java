@@ -232,7 +232,7 @@ class ChannelX11 extends Channel {
        * System.err.print(Integer.toHexString(bar[i]&0xff)+":"); } System.err.println("");
        */
 
-      if (equals(bar, faked_cookie)) {
+      if (Util.arraysequals(bar, faked_cookie)) {
         if (cookie != null)
           System.arraycopy(cookie, 0, foo, s + 12 + plen + ((-plen) & 3), dlen);
       } else {
@@ -248,15 +248,5 @@ class ChannelX11 extends Channel {
       return;
     }
     io.put(foo, s, l);
-  }
-
-  private static boolean equals(byte[] foo, byte[] bar) {
-    if (foo.length != bar.length)
-      return false;
-    for (int i = 0; i < foo.length; i++) {
-      if (foo[i] != bar[i])
-        return false;
-    }
-    return true;
   }
 }
