@@ -466,7 +466,7 @@ class OpenSshCertificateUtil {
               if (revokedCAKeyBytes == null) {
                 return false;
               }
-              return revokedCA.isWildcardMatched(host)
+              return isCaEntryForHost(revokedCA, host)
                   && Util.arraysequals(revokedCAKeyBytes, caPublicKey);
             });
     if (matchingCARevoked) {
@@ -480,7 +480,7 @@ class OpenSshCertificateUtil {
           if (trustedCAKeyBytes == null) {
             return false;
           }
-          return trustedCA.isWildcardMatched(host)
+          return isCaEntryForHost(trustedCA, host)
               && Util.arraysequals(trustedCAKeyBytes, caPublicKey);
         });
   }
@@ -604,12 +604,31 @@ class OpenSshCertificateUtil {
    * The hash covers the exact spelling of the hostname, so a hashed entry is checked against both
    * {@code host} as given and its lower case form, which is how unhashed host lists are compared.
    * </p>
+   * <p>
+   * An entry written for the bare host name applies on a non-default port too, see
+   * {@link #stripPortIdentifier(String)}.
+   * </p>
    *
    * @param revokedKey the {@code @revoked} entry, must not be {@code null}
    * @param host the hostname being connected to, must not be {@code null}
    * @return {@code true} if the entry applies to {@code host}; {@code false} otherwise
    */
   private static boolean isRevokedEntryForHost(HostKey revokedKey, String host) {
+    if (isRevokedEntryForHostName(revokedKey, host)) {
+      return true;
+    }
+    String bareHost = stripPortIdentifier(host);
+    return bareHost != null && isRevokedEntryForHostName(revokedKey, bareHost);
+  }
+
+  /**
+   * Checks if a {@code @revoked} entry lists the given host name, as spelt.
+   *
+   * @param revokedKey the {@code @revoked} entry, must not be {@code null}
+   * @param host the host name to compare, must not be {@code null}
+   * @return {@code true} if the entry lists {@code host}; {@code false} otherwise
+   */
+  private static boolean isRevokedEntryForHostName(HostKey revokedKey, String host) {
     if (revokedKey instanceof KnownHosts.HashedHostKey
         && ((KnownHosts.HashedHostKey) revokedKey).isHashed()) {
       if (revokedKey.isMatched(host)) {
@@ -619,6 +638,45 @@ class OpenSshCertificateUtil {
       return !lowerHost.equals(host) && revokedKey.isMatched(lowerHost);
     }
     return revokedKey.isWildcardMatched(host);
+  }
+
+  /**
+   * Checks if a {@code @cert-authority} entry applies to the given host.
+   * <p>
+   * An entry written for the bare host name applies on a non-default port too, see
+   * {@link #stripPortIdentifier(String)}.
+   * </p>
+   *
+   * @param caKey the {@code @cert-authority} entry, must not be {@code null}
+   * @param host the host being connected to, must not be {@code null}
+   * @return {@code true} if the entry applies to {@code host}; {@code false} otherwise
+   */
+  private static boolean isCaEntryForHost(HostKey caKey, String host) {
+    if (caKey.isWildcardMatched(host)) {
+      return true;
+    }
+    String bareHost = stripPortIdentifier(host);
+    return bareHost != null && caKey.isWildcardMatched(bareHost);
+  }
+
+  /**
+   * Returns the bare host name of a {@code [host]:port} lookup name.
+   * <p>
+   * {@code Session.checkHost()} spells the lookup name {@code [host]:port} whenever the session
+   * port is not 22, while {@code @cert-authority} and {@code @revoked} entries are normally written
+   * for the bare host name. OpenSSH's {@code check_host_key()} retries the whole known_hosts lookup
+   * without the port identifier before treating the host as new, and
+   * {@link KnownHosts#check(String, byte[])} does the same for plain host keys.
+   * </p>
+   *
+   * @param host the lookup name, must not be {@code null}
+   * @return the bare host name, or {@code null} if {@code host} carries no port identifier
+   */
+  private static String stripPortIdentifier(String host) {
+    if (host.startsWith("[") && host.indexOf("]:") > 1) {
+      return host.substring(1, host.indexOf("]:"));
+    }
+    return null;
   }
 
   /**
