@@ -202,6 +202,35 @@ class SessionTest {
   }
 
   @Test
+  void testUnknownStrictHostKeyCheckingValueIsRejected() throws JSchException {
+    Session session = sessionWithKnownHosts("enabled");
+
+    assertThrows(JSchException.class,
+        () -> session.doCheckHostKey("host.example.com", "RSA", "fp", "ssh-rsa", rsaHostKey));
+    assertEquals(0, session.getHostKeyRepository().getHostKey().length,
+        "unverified key must not be added to known hosts");
+  }
+
+  @Test
+  void testAcceptNewAddsUnknownHostKey() throws JSchException {
+    Session session = sessionWithKnownHosts("accept-new");
+
+    assertDoesNotThrow(
+        () -> session.doCheckHostKey("host.example.com", "RSA", "fp", "ssh-rsa", rsaHostKey));
+    assertEquals(1, session.getHostKeyRepository().getHostKey().length,
+        "new key must be added to known hosts");
+  }
+
+  @Test
+  void testAcceptNewRejectsChangedHostKey() throws JSchException {
+    Session session = sessionWithKnownHosts("accept-new",
+        new HostKey("", "host.example.com", HostKey.SSHRSA, rsaHostKey, null));
+
+    assertThrows(JSchChangedHostKeyException.class, () -> session.doCheckHostKey("host.example.com",
+        "RSA", "fp", "ssh-rsa", Util.str2byte("    ssh-rsa other host key")));
+  }
+
+  @Test
   void testRevokedHostKeyForOtherHostIsIgnored() throws JSchException {
     Session session = sessionWithKnownHosts("yes",
         new HostKey("@revoked", "other.example.com", HostKey.SSHRSA, rsaHostKey, null),

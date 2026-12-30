@@ -1025,7 +1025,7 @@ public class Session {
   void doCheckHostKey(String chost, String key_type, String key_fprint, String keyAlgorithmName,
       byte[] K_S) throws JSchException {
 
-    String shkc = getConfig("StrictHostKeyChecking");
+    String shkc = normalizeStrictHostKeyChecking(getConfig("StrictHostKeyChecking"));
     // System.err.println("shkc: "+shkc);
 
     HostKeyRepository hkr = getHostKeyRepository();
@@ -1057,7 +1057,8 @@ public class Session {
     }
 
     boolean insert = false;
-    if ((shkc.equals("ask") || shkc.equals("yes")) && i == HostKeyRepository.CHANGED) {
+    if ((shkc.equals("ask") || shkc.equals("yes") || shkc.equals("accept-new"))
+        && i == HostKeyRepository.CHANGED) {
       String file = null;
       synchronized (hkr) {
         file = hkr.getKnownHostsRepositoryID();
@@ -1117,7 +1118,7 @@ public class Session {
       }
     }
 
-    if (shkc.equals("no") && HostKeyRepository.NOT_INCLUDED == i) {
+    if ((shkc.equals("no") || shkc.equals("accept-new")) && HostKeyRepository.NOT_INCLUDED == i) {
       insert = true;
     }
 
@@ -1136,6 +1137,37 @@ public class Session {
         hkr.add(hostkey, userinfo);
       }
     }
+  }
+
+  /**
+   * Maps a {@code StrictHostKeyChecking} value onto the canonical form the host key decision below
+   * is written against. The accepted values and their aliases are the ones OpenSSH lists in
+   * {@code multistate_strict_hostkey} (readconf.c) and compares case insensitively: {@code yes} and
+   * {@code true}, {@code no}, {@code false} and {@code off}, {@code ask}, and {@code accept-new}.
+   * OpenSSH treats anything else as a configuration error, so an unrecognized value is rejected
+   * here as well.
+   *
+   * @param value the configured value
+   * @return one of {@code yes}, {@code no}, {@code ask} or {@code accept-new}
+   * @throws JSchException if the value is not one OpenSSH accepts
+   */
+  private static String normalizeStrictHostKeyChecking(String value) throws JSchException {
+    if (value != null) {
+      if (value.equalsIgnoreCase("yes") || value.equalsIgnoreCase("true")) {
+        return "yes";
+      }
+      if (value.equalsIgnoreCase("no") || value.equalsIgnoreCase("false")
+          || value.equalsIgnoreCase("off")) {
+        return "no";
+      }
+      if (value.equalsIgnoreCase("ask")) {
+        return "ask";
+      }
+      if (value.equalsIgnoreCase("accept-new")) {
+        return "accept-new";
+      }
+    }
+    throw new JSchException("unsupported StrictHostKeyChecking value: " + value);
   }
 
   private static boolean isRevokedHostKey(HostKeyRepository hkr, String chost, byte[] K_S) {
