@@ -45,6 +45,11 @@ public class GSSContextKrb5 implements com.jcraft.jsch.GSSContext {
 
   @Override
   public void create(String user, String host) throws JSchException {
+    create(user, host, false);
+  }
+
+  @Override
+  public void create(String user, String host, boolean delegateCredentials) throws JSchException {
     try {
       // RFC 1964
       Oid krb5 = new Oid("1.2.840.113554.1.2.2");
@@ -86,7 +91,9 @@ public class GSSContextKrb5 implements com.jcraft.jsch.GSSContext {
       context.requestMutualAuth(true);
       context.requestConf(true);
       context.requestInteg(true); // for MIC
-      context.requestCredDeleg(true);
+      // deleg_req_flag is only set when the user asked for it, as in OpenSSH's
+      // GSSAPIDelegateCredentials, which also defaults to no.
+      context.requestCredDeleg(delegateCredentials);
       context.requestAnonymity(false);
 
       return;
@@ -98,6 +105,11 @@ public class GSSContextKrb5 implements com.jcraft.jsch.GSSContext {
   @Override
   public boolean isEstablished() {
     return context.isEstablished();
+  }
+
+  // Package-private for the tests: the deleg_req_flag requested on the context.
+  boolean getCredDelegState() throws GSSException {
+    return context.getCredDelegState();
   }
 
   @Override

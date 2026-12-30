@@ -1,8 +1,10 @@
 package com.jcraft.jsch.jgss;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jcraft.jsch.JSchException;
 import java.io.ByteArrayInputStream;
@@ -90,6 +92,28 @@ class GSSContextKrb5Test {
     System.setProperty(USE_SUBJECT_CREDS_ONLY, "true");
     attemptAuthentication();
     assertEquals("true", System.getProperty(USE_SUBJECT_CREDS_ONLY));
+  }
+
+  @Test
+  void doesNotDelegateCredentialsByDefault() throws Exception {
+    GSSContextKrb5 context = new GSSContextKrb5();
+    context.create("alice", "localhost");
+    try {
+      assertFalse(context.getCredDelegState());
+    } finally {
+      context.dispose();
+    }
+  }
+
+  @Test
+  void delegatesCredentialsWhenRequested() throws Exception {
+    GSSContextKrb5 context = new GSSContextKrb5();
+    context.create("alice", "localhost", true);
+    try {
+      assertTrue(context.getCredDelegState());
+    } finally {
+      context.dispose();
+    }
   }
 
   private static void attemptAuthentication() throws JSchException {

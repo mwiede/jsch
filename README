@@ -180,6 +180,13 @@ Current release has supported following properties,
   added to the user known host files only after the user has confirmed 
   that is what they really want to do, and jsch will refuse to connect 
   to hosts whose host key has changed.
+* GSSAPIDelegateCredentials: yes | no
+  default: no
+  Specifies whether the user's Kerberos credentials are delegated to the
+  server during ``gssapi-with-mic'' authentication.  A server that receives
+  delegated credentials can use them to authenticate as the user to other
+  Kerberos services, so they are only sent when this property is set to
+  ``yes'', as with the ssh_config option of the same name.
 
 
 TODO

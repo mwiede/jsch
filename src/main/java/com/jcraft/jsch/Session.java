@@ -3716,6 +3716,7 @@ public class Session {
     checkConfig(config, "FingerprintHash");
     checkConfig(config, "MaxAuthTries");
     checkConfig(config, "ClearAllForwardings");
+    checkConfig(config, "GSSAPIDelegateCredentials");
 
     value = config.getValue("HostKeyAlias");
     if (value != null)
