@@ -256,7 +256,10 @@ public class OpenSSHConfig implements ConfigRepository {
           List<String> algList =
               Arrays.stream(Util.split(origConfig, ",")).collect(Collectors.toList());
           for (String alg : Util.split(value.substring(1).trim(), ",")) {
-            algList.remove(alg.trim());
+            // OpenSSH matches the removal list as patterns, so "-hmac-sha1*" drops every
+            // algorithm whose name starts with hmac-sha1, not just a literal "hmac-sha1".
+            byte[] pattern = Util.str2byte(alg.trim());
+            algList.removeIf(a -> Util.glob(pattern, Util.str2byte(a)));
           }
           value = String.join(",", algList);
         } else if (value.startsWith("^")) {
