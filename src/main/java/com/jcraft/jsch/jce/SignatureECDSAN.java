@@ -159,7 +159,7 @@ abstract class SignatureECDSAN implements SignatureECDSA {
       s = trimLeadingZeros(insert0(s));
 
       byte[] asn1 = null;
-      if (r.length < 64) {
+      if (4 + r.length + s.length < 0x80) { // fits the short form of the DER length
         asn1 = new byte[6 + r.length + s.length];
         asn1[0] = (byte) 0x30;
         asn1[1] = (byte) (4 + r.length + s.length);
