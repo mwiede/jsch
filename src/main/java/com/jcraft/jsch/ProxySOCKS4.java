@@ -127,8 +127,13 @@ public class ProxySOCKS4 implements Proxy {
       }
 
       if (user != null) {
-        System.arraycopy(Util.str2byte(user), 0, buf, index, user.length());
-        index += user.length();
+        byte[] userb = Util.str2byte(user);
+        if (userb.length > buf.length - index - 1) {
+          throw new JSchProxyException(
+              "ProxySOCKS4: user name is too long: " + userb.length + " bytes");
+        }
+        System.arraycopy(userb, 0, buf, index, userb.length);
+        index += userb.length;
       }
       buf[index++] = 0;
       out.write(buf, 0, index);

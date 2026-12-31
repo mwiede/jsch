@@ -159,14 +159,16 @@ public class ProxySOCKS5 implements Proxy {
            * the length of the PASSWD field that follows. The PASSWD field contains the password
            * association with the given UNAME.
            */
+          byte[] userb = encodeField(user, "user name");
+          byte[] passwdb = encodeField(passwd, "password");
           index = 0;
           buf[index++] = 1;
-          buf[index++] = (byte) (user.length());
-          System.arraycopy(Util.str2byte(user), 0, buf, index, user.length());
-          index += user.length();
-          buf[index++] = (byte) (passwd.length());
-          System.arraycopy(Util.str2byte(passwd), 0, buf, index, passwd.length());
-          index += passwd.length();
+          buf[index++] = (byte) (userb.length);
+          System.arraycopy(userb, 0, buf, index, userb.length);
+          index += userb.length;
+          buf[index++] = (byte) (passwdb.length);
+          System.arraycopy(passwdb, 0, buf, index, passwdb.length);
+          index += passwdb.length;
 
           out.write(buf, 0, index);
 
@@ -225,7 +227,7 @@ public class ProxySOCKS5 implements Proxy {
       buf[index++] = 1; // CONNECT
       buf[index++] = 0;
 
-      byte[] hostb = Util.str2byte(host);
+      byte[] hostb = encodeField(host, "host name");
       int len = hostb.length;
       buf[index++] = 3; // DOMAINNAME
       buf[index++] = (byte) (len);
@@ -330,6 +332,17 @@ public class ProxySOCKS5 implements Proxy {
 
   public static int getDefaultPort() {
     return DEFAULTPORT;
+  }
+
+  // UNAME, PASSWD and a DOMAINNAME DST.ADDR are all prefixed with a single length octet, so
+  // nothing longer than 255 bytes can be expressed.
+  private static byte[] encodeField(String value, String name) throws JSchProxyException {
+    byte[] b = Util.str2byte(value);
+    if (b.length > 255) {
+      throw new JSchProxyException("ProxySOCKS5: " + name + " is too long: " + b.length
+          + " bytes, SOCKS5 allows at most 255");
+    }
+    return b;
   }
 
   private void fill(InputStream in, byte[] buf, int len) throws JSchException, IOException {
