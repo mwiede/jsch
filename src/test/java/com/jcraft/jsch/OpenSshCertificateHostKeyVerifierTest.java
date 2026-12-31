@@ -388,6 +388,51 @@ public class OpenSshCertificateHostKeyVerifierTest {
         () -> OpenSshCertificateHostKeyVerifier.checkHostCertificate(session, certificate));
   }
 
+  /**
+   * A {@code @cert-authority} entry written for the bare host name must also apply when the session
+   * uses a port other than 22. OpenSSH's {@code check_host_key()} retries the whole known_hosts
+   * lookup without the {@code [host]:port} identifier before treating the host as new, and
+   * {@code KnownHosts.check()} does the same for plain host keys.
+   */
+  @Test
+  public void testCheckHostCertificate_withNonDefaultPortAndPortlessCaEntry_shouldAccept()
+      throws Exception {
+    JSch jsch = new JSch();
+    jsch.setKnownHosts("src/test/resources/certificates/known_hosts");
+
+    OpenSshCertificate certificate =
+        parseCertificate("src/test/resources/certificates/host/ssh_host_ed25519_key-cert.pub");
+
+    Session session = jsch.getSession("user", "localhost", 2222);
+    assertDoesNotThrow(
+        () -> OpenSshCertificateHostKeyVerifier.checkHostCertificate(session, certificate));
+  }
+
+  /**
+   * A {@code @revoked} entry for the signing CA written for the bare host name must stay terminal
+   * on a port other than 22, rather than being reported as an unknown CA and letting
+   * {@code Session.checkHost()} fall back to plain host key checking.
+   */
+  @Test
+  public void testCheckHostCertificate_withNonDefaultPortAndPortlessRevokedCa_shouldReject()
+      throws Exception {
+    String caPublicKey =
+        new String(Util.fromFile("src/test/resources/certificates/ca/ca_jsch_key.pub"),
+            StandardCharsets.UTF_8).trim();
+    String knownHosts =
+        "@cert-authority localhost " + caPublicKey + "\n@revoked localhost " + caPublicKey + "\n";
+
+    JSch jsch = new JSch();
+    jsch.setKnownHosts(new ByteArrayInputStream(knownHosts.getBytes(StandardCharsets.UTF_8)));
+
+    OpenSshCertificate certificate =
+        parseCertificate("src/test/resources/certificates/host/ssh_host_ed25519_key-cert.pub");
+
+    Session session = jsch.getSession("user", "localhost", 2222);
+    assertThrows(JSchRevokedHostKeyException.class,
+        () -> OpenSshCertificateHostKeyVerifier.checkHostCertificate(session, certificate));
+  }
+
   // ==================== Helper methods ====================
 
   /**
