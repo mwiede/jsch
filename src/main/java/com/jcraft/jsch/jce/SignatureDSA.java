@@ -114,6 +114,8 @@ public class SignatureDSA implements com.jcraft.jsch.SignatureDSA {
     if (new String(buf.getString(), StandardCharsets.UTF_8).equals("ssh-dss")) {
       j = buf.getInt();
       i = buf.getOffSet();
+      if (j < 0 || j > sig.length - i)
+        return false;
       tmp = new byte[j];
       System.arraycopy(sig, i, tmp, 0, j);
       sig = tmp;

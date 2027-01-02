@@ -123,6 +123,8 @@ abstract class SignatureEdDSA implements com.jcraft.jsch.SignatureEdDSA {
     if (foo.equals(getName())) {
       j = buf.getInt();
       i = buf.getOffSet();
+      if (j < 0 || j > sig.length - i)
+        return false;
       tmp = new byte[j];
       System.arraycopy(sig, i, tmp, 0, j);
       sig = tmp;
