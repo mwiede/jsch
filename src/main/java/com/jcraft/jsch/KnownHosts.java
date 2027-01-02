@@ -38,6 +38,8 @@ import java.util.List;
 import java.util.Vector;
 
 class KnownHosts implements HostKeyRepository {
+  private static final String REVOKED_MARKER = "@revoked";
+
   private JSch jsch = null;
   private String known_hosts = null;
   private Vector<HostKey> pool = null;
@@ -177,8 +179,8 @@ class KnownHosts implements HostKeyRepository {
           sb.append((char) i);
         }
         String keyType = sb.toString();
-        boolean revokedCertificate =
-            "@revoked".equals(marker) && OpenSshCertificateKeyTypes.isCertificateKeyType(keyType);
+        boolean revokedCertificate = REVOKED_MARKER.equals(marker)
+            && OpenSshCertificateKeyTypes.isCertificateKeyType(keyType);
         type = HostKey.name2type(keyType);
         if (type == HostKey.UNKNOWN && !revokedCertificate) {
           j = bufl;
@@ -331,27 +333,39 @@ class KnownHosts implements HostKeyRepository {
       return result;
     }
 
-    synchronized (pool) {
-      for (int i = 0; i < pool.size(); i++) {
-        HostKey _hk = pool.elementAt(i);
-        String marker = _hk.getMarker();
-        if (_hk.isMatched(host) && _hk.type == hk.type
-            && ("".equals(marker) || "@revoked".equals(marker))) {
-          if (Util.array_equals(_hk.key, key)) {
-            return OK;
-          }
-          if ("".equals(marker)) {
-            result = CHANGED;
-          }
-        }
-      }
-    }
+    result = checkPool(host, key, hk.type);
 
     if (result == NOT_INCLUDED && host.startsWith("[") && host.indexOf("]:") > 1) {
       return check(host.substring(1, host.indexOf("]:")), key);
     }
 
     return result;
+  }
+
+  private int checkPool(String host, byte[] key, int type) {
+    int result = NOT_INCLUDED;
+    boolean ok = false;
+    synchronized (pool) {
+      for (int i = 0; i < pool.size(); i++) {
+        HostKey _hk = pool.elementAt(i);
+        String marker = _hk.getMarker();
+        if (!_hk.isMatched(host) || _hk.type != type
+            || !("".equals(marker) || REVOKED_MARKER.equals(marker))) {
+          continue;
+        }
+        if (Util.array_equals(_hk.key, key)) {
+          if (REVOKED_MARKER.equals(marker)) {
+            // A revoked key must never be reported as trusted, and it wins over a
+            // plain entry for the same key regardless of their order in the file.
+            return CHANGED;
+          }
+          ok = true;
+        } else if ("".equals(marker)) {
+          result = CHANGED;
+        }
+      }
+    }
+    return ok ? OK : result;
   }
 
   @Override
