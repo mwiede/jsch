@@ -100,6 +100,8 @@ abstract class SignatureRSAN implements SignatureRSA {
         return false;
       j = buf.getInt();
       i = buf.getOffSet();
+      if (j < 0 || j > sig.length - i)
+        return false;
       tmp = new byte[j];
       System.arraycopy(sig, i, tmp, 0, j);
       sig = tmp;
