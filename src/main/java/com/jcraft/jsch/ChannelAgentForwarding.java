@@ -57,7 +57,10 @@ class ChannelAgentForwarding extends Channel {
   private static final int SSH_AGENT_RSA_SHA2_256 = 0x2;
   private static final int SSH_AGENT_RSA_SHA2_512 = 0x4;
 
-  private Buffer rbuf = null;
+  // Largest agent message accepted, same value as in OpenSSH's ssh-agent.c.
+  static final int AGENT_MAX_LEN = 256 * 1024;
+
+  Buffer rbuf = null;
   private Buffer wbuf = null;
   private Packet packet = null;
   private Buffer mbuf = null;
@@ -96,6 +99,13 @@ class ChannelAgentForwarding extends Channel {
       packet = new Packet(wbuf);
     }
 
+    // Drop the messages that have already been processed.
+    rbuf.shift();
+
+    if (l > 4 + AGENT_MAX_LEN - rbuf.getLength()) {
+      throw new IOException("agent message too long");
+    }
+
     if (rbuf.buffer.length < rbuf.index + l) {
       byte[] newbuf = new byte[rbuf.index + l];
       System.arraycopy(rbuf.buffer, 0, newbuf, 0, rbuf.buffer.length);
@@ -108,6 +118,9 @@ class ChannelAgentForwarding extends Channel {
     if (mlen > rbuf.getLength()) {
       rbuf.s -= 4;
       return;
+    }
+    if (mlen < 1) {
+      throw new IOException("invalid agent message length");
     }
 
     int typ = rbuf.getByte();
